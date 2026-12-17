@@ -1,0 +1,137 @@
+# MAGNE
+
+**Tracking aircraft engine EGT margin across maintenance events with geometry and finite-dimensional memory**
+
+The Maintenance-Aware Geometric Neural Estimator (MAGNE) tracks an aircraft engine's exhaust gas temperature (EGT) margin from flight sensor measurements, wash times and one initial margin per physical engine. The model combines geometry-driven attention, wash-response memory and recursive Gaussian fusion. The repository is named `MEGNE` and the model is named `MAGNE`.
+
+[Data and dictionary](data/README.md) · [Paper results](#paper-results) · [Training](#training) · [References](REFERENCES.md) · [BibTeX](references.bib)
+
+## Start here
+
+Clone this repository and run the commands from its root. The processed data, predictions and selected MAGNE weights are tracked by Git. No external database, data download, TeX installation or PowerPoint installation is needed.
+
+```bash
+git clone https://github.com/OrigamiSL/MEGNE.git
+cd MEGNE
+conda create -n magne python=3.11 pip -y
+conda activate magne
+python -m pip install -r requirements.txt
+python reproduce.py --verify
+```
+
+The last command runs on CPU. It recomputes numerical results from the archived estimates and controlled experiments, generates the four data figures in PDF and PNG, and writes the five Extended Data tables as full-precision CSVs to `outputs/paper/`. It checks the data files against [SHA256SUMS](SHA256SUMS) and the table values against [the published-run values](data/expected/). Use `python reproduce.py` to regenerate outputs without these checks.
+
+For training or inference on an NVIDIA GPU, the study environment used Python 3.11.4, PyTorch 2.1.0 with CUDA 11.8 and an RTX 3090. For this environment, install the CUDA wheel before the remaining requirements in a fresh environment.
+
+```bash
+python -m pip install torch==2.1.0 --index-url https://download.pytorch.org/whl/cu118
+python -m pip install -r requirements.txt
+```
+
+CPU inference is supported with `--device cpu`. GPU mixed precision and floating-point reductions introduce small differences between runs and platforms. Use the included predictions when comparing against exact reported numbers.
+
+## Paper results
+
+The main evaluation covers 33,413 non-initial observations. MAGNE obtained **3.2112 °C pooled MAE** and **3.0729 °C engine-balanced mean MAE**. Fold MAEs were 3.4801, 2.9539, 2.3576 and 4.0286 °C. Each engine contributes once to the engine-balanced mean. The pooled metric weights every scored observation equally.
+
+| Paper item | Calculation and data | Generated files under `outputs/paper/` |
+| --- | --- | --- |
+| Fig. 2a,b | Illustrative sequences P0–P3, local standardization, marginal Wasserstein and common geometry from `data/controls/gdnn_*.csv` | `Figure2.pdf`, `Figure2.png` |
+| Fig. 2c and Extended Data Table 1 | Four contrasts on 96 sensor segments, five channels and five fitted members. Average within engine before taking the mean and sample s.d. across engines. | `Table1.csv` |
+| Fig. 3a | Daily median margins relative to the preceding seven days for 17 selected examples, E022 history and 327 complete assessment pairs | `Figure3.pdf`, `Figure3.png` |
+| Fig. 3b | Exponential response and maximum approximation error over scaled elapsed time. The largest fitted bandwidth ratio among the 20 checkpoints is 0.89469. | `basis_error.csv` |
+| Fig. 3c and Methods | Three-mode mixtures at 3, 20 and 120 days. Reconstruct the fixed order-16 reference from initial and event coefficients, then truncate the same expansion. | `truncation.csv` and console diagnostics |
+| Fig. 3d and Extended Data Table 2 | Pooled MAE over all observations, interrupted postwash observations and closely spaced washes, for orders 0, 1, 2, 4, 8 and 16 | `Table2.csv`, `scored.csv.gz` |
+| Fig. 4a–d and Extended Data Table 3 | Estimated versus observed margins, paired engine errors, engine distributions, fold results and all 15 representation comparisons | `Figure4.pdf`, `Figure4.png`, `engines.csv`, `folds.csv`, `Table3.csv`, `members.csv` |
+| Fig. 5 | E006 history, wash and reinstallation windows, known-reference estimates and observation calendar | `Figure5.pdf`, `Figure5.png`, `case.csv`, `case_metrics.csv` |
+| Extended Data Table 4 | Observation intervals and installation ages stratified by each fold's fitting-set quantiles | `Table4.csv` |
+| Extended Data Table 5 | Equal-weight averages across gaps, for returning observations 1, 2–5, 6–10 and 11–20 | `Table5.csv` |
+
+[figures.py](figures.py) produces portable redraws with the paper's numerical inputs. Typography, panel layout and labels for pseudonymous engines and dates differ from the manuscript artwork. Fig. 1 is a conceptual diagram and has no experiment to run.
+
+### Geometry controls
+
+```bash
+python -m scripts.experiments.geometry_mechanism_validation.final_geometry_controls
+python reproduce.py --pairs outputs/geometry/all_pair_summaries.csv --verify
+```
+
+This optional calculation runs on CPU with the 20 frozen MAGNE checkpoints. It extracts the same ten-observation segments and evaluates location shift, rescaling, shape change at matched moments and reversal of nonlinear temporal evolution at identical empirical marginals. The controlled channel varies while the other channels and installation age remain fixed. The first temporal-attention kernel gives D1, D2 and D3. The empirical squared Wasserstein and standardized Volterra comparisons use the same pairs. The default workflow reads the archived pair results instead.
+
+### Wash analyses
+
+The recorded histories include 325 intervals between washes within engine observation spans. The median is 99 days and 95.1% exceed 30 days. Controlled response rates in Fig. 3b are probes scaled by the learned bandwidth. In Fig. 3c the mean truncation differences for orders 3, 4 and 8 are 0.015086, 0.0085936 and 0.002068 °C. Order 4 first meets the 0.01 °C mean-distortion budget. [bounds.py](bounds.py) computes the separate continuous-time certificate of 0.15254855 °C. The reference coefficients come from the retained order-16 analysis with seed 2029. This calculation holds the reference fixed. Table 2 compares separately trained models.
+
+* **Interrupted observations**. Use the first gap of at least seven days within a postwash interval, with the preceding reading no later than day 7 and resumption no later than day 14. Score the first three days from resumption, excluding the upper endpoint. There are 28 observations across 8 events.
+* **Repeated washes**. The preceding wash was at most 30 days earlier. Score days 0 to 7 after the latest wash, excluding day 7. There are 100 observations across 16 events. Both analyses stay within the current wash interval and installation.
+* **All long gaps**. Table 5 uses 109 gaps of at least seven days with twenty returning observations, including 26 gaps containing a wash. It has a different denominator from Fig. 3d.
+
+These are retrospective scenario analyses. Candidate time windows were explored using the recorded results. The 0.1 °C paired-engine tolerance in Fig. 4 gives 32 lower, 3 comparable and 11 higher engine MAEs for MAGNE relative to the Wasserstein comparison.
+
+## Training
+
+### Replay the fitted MAGNE ensemble
+
+```bash
+python train.py replay --device cuda:0
+```
+
+This restores all 20 selected checkpoints from [data/checkpoints](data/checkpoints/). It writes individual estimates and synchronized five-member ensemble predictions by fold, then combines the four held-out folds into `outputs/replay/MAGNE.npz`. Supply `--folds 1` for a single fold. The printed MAEs summarize the new inference run.
+
+### Fit all models from scratch
+
+```bash
+python train.py fit --device cuda:0
+python reproduce.py --predictions outputs/fit --out outputs/retrained
+```
+
+The first command runs **20 configurations × 4 folds × 5 seeds** sequentially. It writes each selected state dictionary, validation trace and held-out estimates under `outputs/fit/<model>/fold_<n>/`. Completed folds with `estimates.csv.gz` are reused. Supply a new `--out` directory for an independent run. A model's combined NPZ is written once all four folds exist. The second command expects the complete set of 20 NPZ files. It uses the frozen geometry controls, analytic reference and case comparator unless overridden separately.
+
+To run a subset, use any of the following commands. Each invocation defaults to all four folds. The complete-model key MAGNE also represents order four.
+
+```bash
+python train.py fit --models MAGNE --device cuda:0
+python train.py fit --models wasserstein2 volterra2 euclidean manhattan cosine
+python train.py fit --models nonstationary timemixer cfc smolk tphate
+python train.py fit --models only_d1 only_d2 only_d3 no_gdnn
+python train.py fit --models p_0 p_1 p_2 p_8 p_16
+```
+
+| Model keys | Experimental change |
+| --- | --- |
+| `MAGNE` | GDNN, four-state wash memory, sensor correction and recursive Gaussian fusion |
+| `wasserstein2`, `only_d1` | Distribution statistics and their causal differences. Wasserstein includes quantiles, D1 retains means and standard deviations. |
+| `volterra2` | First- and second-order normalized feature interactions |
+| `euclidean`, `manhattan`, `cosine` | Alternative comparisons of learned content |
+| `nonstationary`, `timemixer`, `cfc`, `smolk`, `tphate` | Alternative historical encoders adapted to the observation model |
+| `only_d2`, `only_d3` | Quantile shape or conditional-representation contribution alone |
+| `no_gdnn` | Sensor-free model using the initial margin and wash history |
+| `p_0` | Remove wash modelling and associated correction pathways |
+| `p_1`, `p_2`, `p_8`, `p_16` | Resize the wash-response representation at its actual order |
+
+Use `python train.py check --device cpu --folds 1` for a short construction and forward-pass check. The validation protocol assigns all installations of an engine to one split. Fitting-set records define the scalers and observation initialization. Each fold has the same split for seeds 2026–2030. The outer test groups contain 12, 10, 12 and 12 engines.
+
+Each run uses 20 epochs, eight engines per batch, chunks of 64 and up to 200 past readings. AdamW uses a learning rate of 0.0003 and weight decay of 0.0001. Observation models use five initial observation-likelihood epochs. Sensor-free training skips that stage. Selection minimizes validation MSE averaged equally across engines. The selection window closes after five consecutive epochs without strict improvement and at least five eligible epochs. Ties retain the earlier checkpoint. The paper runs used validation scores for the final checkpoint decisions. Earlier exploration of selection rules included inspection of test trajectories.
+
+At each observation, the ensemble averages the five estimates in physical units and feeds the shared margin back into each member. Other state coordinates remain private. The Table 3 single-seed columns report the mean and sample standard deviation of the five independent fourfold MAEs. An average of their saved trajectories does not reproduce feedback inference.
+
+### Known-reference comparison for Fig. 5
+
+```bash
+python reference.py --device cuda:0
+python reproduce.py --reference outputs/reference/reference.csv --out outputs/new_case
+```
+
+Fig. 5 uses a separate case comparator. It has access to recorded postwash margins. The two inputs in [data/case](data/case/) preserve the original twelve-channel input streams and the alternative initialization after reinstallation. Training uses fold 4, seed 2026, a 30-epoch ceiling, patience 5, validation mean per-engine RMSE and a refit on the outer training engines. The archived runs selected 16 and 24 epochs. The displayed curve keeps 622 original estimates and uses the restart model only for the 101 observations in the second installation before its first wash. The first returning margin restarts the comparator clock. MAGNE keeps the original engine-level initialization. The first installation excludes the supplied first point. Postwash references are retrospective and some precede the availability of their report in this comparison.
+
+Run `python reference.py --check --device cpu` to exercise both data paths without fitting. The default results workflow uses the archived curve. The wash window has 29 points and MAEs of 1.51 °C for MAGNE and 5.16 °C for the comparator. The interruption across installations lasted 513.88 days.
+
+## Code map and references
+
+* [magne/](magne/) contains the GDNN backbone, signal processing, observation, memory and filtering components.
+* [scripts/experiments/](scripts/experiments/) contains the model variants, auxiliary objectives, synchronized ensemble and geometry controls. [train.py](train.py) selects the final routes.
+* [sage/](sage/) and [scripts/evaluation/](scripts/evaluation/) implement the case comparator.
+* [reproduce.py](reproduce.py) defines the cohort, metrics, scenario windows and table calculations. Generated files stay in `outputs/` and leave the archived data unchanged.
+
+The [full reference list](REFERENCES.md) and [BibTeX file](references.bib) contain all 41 cited works in manuscript order. The code license is provided in [LICENSE](LICENSE). This is a research implementation. No operational certification is implied.
+

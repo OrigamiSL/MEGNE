@@ -1,0 +1,6 @@
+* text=auto eol=lf
+data/** -text
+*.pt binary
+*.npz binary
+*.gz binary
+LICENSE text eol=crlf

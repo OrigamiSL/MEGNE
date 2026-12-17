@@ -1,0 +1,7 @@
+axis,stratum,overall_mae_c,engine_balanced_mean_mae_c
+observation_gap,below_FIT_q50,3.2099427570265444,3.056826959474315
+observation_gap,FIT_q50_to_q90,3.1806537308847704,3.0622167412775267
+observation_gap,at_or_above_FIT_q90,3.340790181576746,3.1787940775777987
+installation_age,below_FIT_q25,3.3039152409722354,3.188947905873957
+installation_age,FIT_q25_to_q75,3.0669461800522937,3.2580172977522244
+installation_age,at_or_above_FIT_q75,3.403288136318571,3.1725555018732594

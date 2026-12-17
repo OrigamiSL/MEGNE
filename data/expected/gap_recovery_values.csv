@@ -1,0 +1,9 @@
+scenario,stage,events,engines,mae_c
+long_gap_at_least_7d,first,109,38,4.4678569749271695
+long_gap_at_least_7d,2_to_5,109,38,3.5900936679294966
+long_gap_at_least_7d,6_to_10,109,38,3.134074654477724
+long_gap_at_least_7d,11_to_20,109,38,3.12254785702574
+long_gap_at_least_7d_with_recorded_wash,first,26,21,7.606748194275328
+long_gap_at_least_7d_with_recorded_wash,2_to_5,26,21,5.0183093443771725
+long_gap_at_least_7d_with_recorded_wash,6_to_10,26,21,3.5649269742051866
+long_gap_at_least_7d_with_recorded_wash,11_to_20,26,21,3.123814714070559
