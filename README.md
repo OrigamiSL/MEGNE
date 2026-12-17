@@ -8,7 +8,7 @@ The Maintenance-Aware Geometric Neural Estimator (MAGNE) tracks an aircraft engi
 
 ## Start here
 
-Clone this repository and run the commands from its root. The processed data, predictions and selected MAGNE weights are tracked by Git. No external database, data download, TeX installation or PowerPoint installation is needed.
+Clone this repository and run the commands from its root. The Git checkout includes the processed data, predictions and selected MAGNE weights. The [Zenodo archive](#zenodo-data-archive) provides the same research files as a single ZIP. Use either copy. The workflows require no access to the operational database, TeX or PowerPoint.
 
 ```bash
 git clone https://github.com/OrigamiSL/MEGNE.git
@@ -29,6 +29,30 @@ python -m pip install -r requirements.txt
 ```
 
 CPU inference is supported with `--device cpu`. GPU mixed precision and floating-point reductions introduce small differences between runs and platforms. Use the included predictions when comparing against exact reported numbers.
+
+## Zenodo data archive
+
+**Zenodo DOI** — pending deposit. Archive filename `MAGNE-data-v1.0.zip`.
+
+The archive contains a single `data/` directory. If you already have the Git copy, skip this step. To use the archived version, extract the ZIP in the repository root alongside `reproduce.py`. Use a clean checkout to avoid overwriting local edits. The resulting path should be `data/observations.csv`. Leave the nested `.csv.gz` and `.npz` files compressed.
+
+```bash
+python -m zipfile -e MAGNE-data-v1.0.zip .
+python reproduce.py --verify
+```
+
+| Path inside the ZIP | Format and contents |
+| --- | --- |
+| `data/observations.csv` | 33,459 take-off observations, 32 columns, ten sensor channels and reference EGT margins in °C. Each row belongs to one installation of a physical engine. |
+| `data/wash_events.csv` | 412 wash records with engine, installation, date and wash number. Multiple washes can fall between observations. |
+| `data/splits/` | Four JSON files with lists of engine identifiers for fitting, validation, outer training and testing. |
+| `data/predictions/` | One NumPy NPZ file per model configuration, 20 in total. Each contains the five single-seed estimates and the feedback ensemble. |
+| `data/checkpoints/` | 20 PyTorch PT files for MAGNE, one per fold and seed. |
+| `data/controls/`, `data/compression/` | CSV, gzip-compressed CSV, JSON and NPZ inputs for the controlled comparisons and wash-response analyses in Figs. 2 and 3. |
+| `data/case/` | Two gzip-compressed input tables and one CSV of known-reference estimates and window flags for Fig. 5. |
+| `data/expected/` | Six CSV files with unrounded results for Extended Data Tables 1–5 and the individual-member analysis. |
+
+Engine, aircraft and installation identifiers are pseudonyms. All dates share a common shift that preserves elapsed times. To align a prediction array with the observations, keep rows with `is_initial_reference == 0` in their original order. This leaves 33,413 estimates per array. The [data dictionary](data/README.md) explains the fields and includes a Python example. The archive also contains `data/MANIFEST.csv` with file sizes, SHA-256 hashes and table or array dimensions.
 
 ## Paper results
 

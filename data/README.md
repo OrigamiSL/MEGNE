@@ -2,6 +2,12 @@
 
 These processed research files accompany *Tracking aircraft engine EGT margin across maintenance events with geometry and finite-dimensional memory*. They are sufficient to use the training and analysis entry points without access to the operational database.
 
+## Using the Zenodo archive
+
+Extract `MAGNE-data-v1.0.zip` at the root of the [MEGNE code repository](https://github.com/OrigamiSL/MEGNE) so that `data/` and `reproduce.py` are siblings. Keep the inner files compressed. The archive includes `MANIFEST.csv` listing paths relative to the extraction directory, byte counts, SHA-256 digests and dimensions where applicable. The repository's `SHA256SUMS` covers the 77 research files. Run `python reproduce.py --verify` from the repository root after installing the dependencies.
+
+CSV files have a header row and comma-separated fields. Read gzip-compressed tables with `pandas.read_csv` and NumPy archives with `numpy.load(..., allow_pickle=False)`. JSON files contain engine lists or fitted parameters. The PyTorch checkpoints are used by the inference and geometry scripts. Calendar dates use `YYYY-MM-DD`, with times appended as `HH:MM:SS` where available. Durations are in days unless otherwise indicated.
+
 ## Observations and events
 
 [observations.csv](observations.csv) contains 33,459 take-off records for 46 physical engines, 48 installations and 16 aircraft. Engine, aircraft and installation keys are pseudonyms. All calendar fields share a shifted time origin, preserving elapsed times, event order and gaps. Calendar labels in reproductions therefore differ from the manuscript. E022 is the Fig. 3a example and E006 is the Fig. 5 case. No lookup table back to operational identifiers is included.
@@ -47,5 +53,5 @@ print(error.mean(), error.groupby(scored.physical_engine_id).mean().mean())
 * [case/](case/) contains the two processed input tables and the published Fig. 5 comparator curve. The reference and score flags, report dates and wash-local indices apply only to this comparator. The `restart` mask selects the pre-first-wash segment of installation II. The `wash` and `reinstallation` masks select the two local views.
 * [expected/](expected/) contains the unrounded Extended Data values and single-member metrics used as numerical checks. The default workflow obtains the estimates from the prediction arrays.
 
-The [reproduction guide](../README.md) links every paper display to its data and commands.
+The [reproduction guide](https://github.com/OrigamiSL/MEGNE#paper-results) links every experimental figure and Extended Data table to its inputs and commands.
 
