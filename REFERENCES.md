@@ -83,3 +83,5 @@ Numbered in manuscript order. [BibTeX](references.bib)
 40. Chen, S. F., Guo, Z., Ding, C., Hu, X. & Rudin, C. Sparse learned kernels for interpretable and efficient medical time series processing. Nat. Mach. Intell. 6, 1132–1144 (2024). [Source](https://doi.org/10.1038/s42256-024-00898-4)
 
 41. Busch, E. L. et al. Multi-view manifold learning of human brain-state trajectories. Nat. Comput. Sci. 3, 240–253 (2023). [Source](https://doi.org/10.1038/s43588-023-00419-0)
+
+42. Shen, L. & Li, Y.-f. Data for “Tracking aircraft engine EGT margin across maintenance events with geometry and finite-dimensional memory”. Version 1.0. *Zenodo* (2026). [Reserved DOI](https://doi.org/10.5281/zenodo.25364071)

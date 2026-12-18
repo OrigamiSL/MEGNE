@@ -8,7 +8,7 @@ The Maintenance-Aware Geometric Neural Estimator (MAGNE) tracks an aircraft engi
 
 ## Start here
 
-Clone this repository and run the commands from its root. The Git checkout includes the processed data, predictions and selected MAGNE weights. The [Zenodo archive](#zenodo-data-archive) provides the same research files as a single ZIP. Use either copy. The workflows require no access to the operational database, TeX or PowerPoint.
+Clone this repository and run the commands from its root. The Git checkout includes the processed data, predictions and selected MAGNE weights. Use the included data while the [Zenodo archive](#zenodo-data-archive) is pending publication. The workflows require no access to the operational database, TeX or PowerPoint.
 
 ```bash
 git clone https://github.com/OrigamiSL/MEGNE.git
@@ -32,7 +32,7 @@ CPU inference is supported with `--device cpu`. GPU mixed precision and floating
 
 ## Zenodo data archive
 
-**Zenodo DOI** — pending deposit. Archive filename `MAGNE-data-v1.0.zip`.
+**Reserved Zenodo DOI** [10.5281/zenodo.25364071](https://doi.org/10.5281/zenodo.25364071) for version 1.0. The DOI will resolve after publication. The instructions below apply to `MAGNE-data-v1.0.zip` once released.
 
 The archive contains a single `data/` directory. If you already have the Git copy, skip this step. To use the archived version, extract the ZIP in the repository root alongside `reproduce.py`. Use a clean checkout to avoid overwriting local edits. The resulting path should be `data/observations.csv`. Leave the nested `.csv.gz` and `.npz` files compressed.
 
@@ -157,5 +157,5 @@ Run `python reference.py --check --device cpu` to exercise both data paths witho
 * [sage/](sage/) and [scripts/evaluation/](scripts/evaluation/) implement the case comparator.
 * [reproduce.py](reproduce.py) defines the cohort, metrics, scenario windows and table calculations. Generated files stay in `outputs/` and leave the archived data unchanged.
 
-The [full reference list](REFERENCES.md) and [BibTeX file](references.bib) contain all 41 cited works in manuscript order. The code license is provided in [LICENSE](LICENSE). This is a research implementation. No operational certification is implied.
+The [full reference list](REFERENCES.md) and [BibTeX file](references.bib) contain all 42 references in manuscript order, including the dataset. The code license is provided in [LICENSE](LICENSE). This is a research implementation. No operational certification is implied.
 
