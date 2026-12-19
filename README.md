@@ -8,7 +8,7 @@ The Maintenance-Aware Geometric Neural Estimator (MAGNE) tracks an aircraft engi
 
 ## Start here
 
-Clone this repository and run the commands from its root. The Git checkout includes the processed data, predictions and selected MAGNE weights. Use the included data while the [Zenodo archive](#zenodo-data-archive) is pending publication. The workflows require no access to the operational database, TeX or PowerPoint.
+Clone this repository and run the commands from its root. The Git checkout includes the processed data, predictions and selected MAGNE weights. If you cloned this repository, you can skip the [Zenodo download](#zenodo-data-archive). The workflows require no access to the operational database, TeX or PowerPoint.
 
 ```bash
 git clone https://github.com/OrigamiSL/MEGNE.git
@@ -32,16 +32,33 @@ CPU inference is supported with `--device cpu`. GPU mixed precision and floating
 
 ## Zenodo data archive
 
-**Reserved Zenodo DOI** [10.5281/zenodo.25364071](https://doi.org/10.5281/zenodo.25364071) for version 1.0. The DOI will resolve after publication. The instructions below apply to `MAGNE-data-v1.0.zip` once released.
+**Version 1.0** | [Zenodo DOI 10.5281/zenodo.25364071](https://doi.org/10.5281/zenodo.25364071). The DOI becomes active when the record is published.
 
-The archive contains a single `data/` directory. If you already have the Git copy, skip this step. To use the archived version, extract the ZIP in the repository root alongside `reproduce.py`. Use a clean checkout to avoid overwriting local edits. The resulting path should be `data/observations.csv`. Leave the nested `.csv.gz` and `.npz` files compressed.
+The Zenodo copy contains the same 77 research files as this repository. To use it, download **all ten ZIP files**, from `MAGNE-data-v1.0-part01-of-10.zip` through `MAGNE-data-v1.0-part10-of-10.zip`. Each ZIP contains a different subset of the `data/` directory and can be extracted independently. The README inside part 01 refers to the original single ZIP. Follow the ten-file instructions here for this release.
 
-```bash
-python -m zipfile -e MAGNE-data-v1.0.zip .
-python reproduce.py --verify
+1. Save all ten ZIPs in one folder. Extract each ZIP into the **same empty directory**, preserving the paths inside each archive. Keep the inner `.csv.gz` and `.npz` files compressed.
+2. You should have one `data/` directory containing `observations.csv`, `wash_events.csv` and the other files listed below. Part 01 includes `data/MANIFEST.csv` with file sizes, SHA-256 hashes and dimensions where applicable.
+3. To run the code with this copy, place the extracted `data/` directory alongside `reproduce.py` in a clean checkout. Back up any local changes first. After installing the [dependencies](#start-here), run `python reproduce.py --verify` from the repository root.
+
+For example, from the directory containing all ten ZIPs, the following Python code extracts them into a new folder called `MAGNE-v1.0`:
+
+```python
+from pathlib import Path
+from zipfile import ZipFile
+
+parts = [Path(f"MAGNE-data-v1.0-part{i:02d}-of-10.zip") for i in range(1, 11)]
+missing = [p.name for p in parts if not p.is_file()]
+if missing:
+    raise FileNotFoundError(", ".join(missing))
+
+destination = Path("MAGNE-v1.0")
+destination.mkdir()
+for part in parts:
+    with ZipFile(part) as archive:
+        archive.extractall(destination)
 ```
 
-| Path inside the ZIP | Format and contents |
+| Path after extraction | Format and contents |
 | --- | --- |
 | `data/observations.csv` | 33,459 take-off observations, 32 columns, ten sensor channels and reference EGT margins in °C. Each row belongs to one installation of a physical engine. |
 | `data/wash_events.csv` | 412 wash records with engine, installation, date and wash number. Multiple washes can fall between observations. |
@@ -52,7 +69,7 @@ python reproduce.py --verify
 | `data/case/` | Two gzip-compressed input tables and one CSV of known-reference estimates and window flags for Fig. 5. |
 | `data/expected/` | Six CSV files with unrounded results for Extended Data Tables 1–5 and the individual-member analysis. |
 
-Engine, aircraft and installation identifiers are pseudonyms. All dates share a common shift that preserves elapsed times. To align a prediction array with the observations, keep rows with `is_initial_reference == 0` in their original order. This leaves 33,413 estimates per array. The [data dictionary](data/README.md) explains the fields and includes a Python example. The archive also contains `data/MANIFEST.csv` with file sizes, SHA-256 hashes and table or array dimensions.
+Engine, aircraft and installation identifiers are pseudonyms. All dates share a common shift that preserves elapsed times. To align a prediction array with the observations, keep rows with `is_initial_reference == 0` in their original order. This leaves 33,413 estimates per array. The [data dictionary](data/README.md) explains the fields and includes a Python example.
 
 ## Paper results
 

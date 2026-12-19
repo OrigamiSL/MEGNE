@@ -4,7 +4,9 @@ These processed research files accompany *Tracking aircraft engine EGT margin ac
 
 ## Using the Zenodo archive
 
-Extract `MAGNE-data-v1.0.zip` at the root of the [MEGNE code repository](https://github.com/OrigamiSL/MEGNE) so that `data/` and `reproduce.py` are siblings. Keep the inner files compressed. The archive includes `MANIFEST.csv` listing paths relative to the extraction directory, byte counts, SHA-256 digests and dimensions where applicable. The repository's `SHA256SUMS` covers the 77 research files. Run `python reproduce.py --verify` from the repository root after installing the dependencies.
+The [Zenodo dataset (v1.0)](https://doi.org/10.5281/zenodo.25364071) consists of **ten independent ZIP archives**. Download `MAGNE-data-v1.0-part01-of-10.zip` through `MAGNE-data-v1.0-part10-of-10.zip` and extract them all into the same empty directory. Each archive contributes files to a single `data/` directory. Leave the inner `.csv.gz` and `.npz` files compressed. See the [extraction example](https://github.com/OrigamiSL/MEGNE#zenodo-data-archive) for the complete procedure.
+
+Part 01 contains `data/MANIFEST.csv` and an earlier copy of this guide that refers to a single ZIP. The manifest covers the 77 research files and the archived README. The repository's `SHA256SUMS` covers the 77 research files. If you cloned the repository, you already have those files. Run `python reproduce.py --verify` from the repository root after installing the dependencies.
 
 CSV files have a header row and comma-separated fields. Read gzip-compressed tables with `pandas.read_csv` and NumPy archives with `numpy.load(..., allow_pickle=False)`. JSON files contain engine lists or fitted parameters. The PyTorch checkpoints are used by the inference and geometry scripts. Calendar dates use `YYYY-MM-DD`, with times appended as `HH:MM:SS` where available. Durations are in days unless otherwise indicated.
 
