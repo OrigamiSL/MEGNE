@@ -1,4 +1,4 @@
-"""Rebuild all five Extended Data tables, Figs. 2-5 and paper diagnostics."""
+"""Rebuild all five Extended Data tables, Figs. 1-5 and paper diagnostics."""
 import argparse
 import hashlib
 import json
@@ -210,15 +210,15 @@ def main():
     obs,w = inputs()
     d = obs[obs.is_initial_reference.eq(0)].reset_index(drop=True)
     t1 = geometry(args.pairs)
-    t3,members,errors,engines = performance(d,args.predictions,out)
+    t2,members,errors,engines = performance(d,args.predictions,out)
     gap,repeat = scenarios(d,w)
-    t2 = pd.DataFrame([[p,n,errors[n].mean(),errors.loc[gap,n].mean(),errors.loc[repeat,n].mean()]
+    t3 = pd.DataFrame([[p,n,errors[n].mean(),errors.loc[gap,n].mean(),errors.loc[repeat,n].mean()]
                        for p,n in ORDERS.items()],columns=['order_p','variant','overall_mae_c','observation_gap_mae_c','repeated_washes_mae_c'])
     t4,t5 = strata(d,errors.MAGNE),recovery(d,errors.MAGNE)
     tables = [t1,t2,t3,t4,t5]
     d['gap_window'],d['repeated_window'] = gap,repeat
     d[[ID,TIME,'fold',Y,'gap_window','repeated_window',*errors.columns]].to_csv(out/'scored.csv.gz',index=False)
-    for i,(tab,source) in enumerate(zip(tables+[members],['Extended_Data_Table1','response_order','model_comparison',
+    for i,(tab,source) in enumerate(zip(tables+[members],['Extended_Data_Table1','model_comparison','response_order',
                                       'operational_strata','gap_recovery','model_comparison_member']),1):
         tab.to_csv(out/(f'Table{i}.csv' if i<=5 else 'members.csv'),index=False)
         if args.verify:

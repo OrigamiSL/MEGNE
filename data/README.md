@@ -12,7 +12,7 @@ CSV files have a header row and comma-separated fields. Read gzip-compressed tab
 
 ## Observations and events
 
-[observations.csv](observations.csv) contains 33,459 take-off records for 46 physical engines, 48 installations and 16 aircraft. Engine, aircraft and installation keys are pseudonyms. All calendar fields share a shifted time origin, preserving elapsed times, event order and gaps. Calendar labels in reproductions therefore differ from the manuscript. E022 is the Fig. 3a example and E006 is the Fig. 5 case. No lookup table back to operational identifiers is included.
+[observations.csv](observations.csv) contains 33,459 take-off records for 46 physical engines, 48 installations and 16 aircraft. Engine, aircraft and installation keys are pseudonyms. All calendar fields share a shifted time origin, preserving elapsed times, event order and gaps. Calendar labels in reproductions therefore differ from the manuscript. E022 is the Fig. 4a example. Figs. 1 and 5 use the same two installations of E006. No lookup table back to operational identifiers is included.
 
 | Fields | Meaning |
 | --- | --- |

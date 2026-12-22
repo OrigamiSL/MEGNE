@@ -19,7 +19,7 @@ python -m pip install -r requirements.txt
 python reproduce.py --verify
 ```
 
-The last command runs on CPU. It recomputes numerical results from the archived estimates and controlled experiments, generates the four data figures in PDF and PNG, and writes the five Extended Data tables as full-precision CSVs to `outputs/paper/`. It checks the data files against [SHA256SUMS](SHA256SUMS) and the table values against [the published-run values](data/expected/). Use `python reproduce.py` to regenerate outputs without these checks.
+The last command runs on CPU. It recomputes numerical results from the archived estimates and controlled experiments, recreates Figs. 1–5 (see [Paper results](#paper-results) for file formats), and writes the five Extended Data tables as full-precision CSVs to `outputs/paper/`. It checks the data files against [SHA256SUMS](SHA256SUMS) and the table values against [the published-run values](data/expected/). Use `python reproduce.py` to regenerate outputs without these checks.
 
 For training or inference on an NVIDIA GPU, the study environment used Python 3.11.4, PyTorch 2.1.0 with CUDA 11.8 and an RTX 3090. For this environment, install the CUDA wheel before the remaining requirements in a fresh environment.
 
@@ -77,18 +77,25 @@ The main evaluation covers 33,413 non-initial observations. MAGNE obtained **3.2
 
 | Paper item | Calculation and data | Generated files under `outputs/paper/` |
 | --- | --- | --- |
+| Fig. 1 | E006 flight sensors, reference EGT margins and recorded washes from the Fig. 5 case, combined with the MAGNE schematic | `Figure1.svg`, `Figure1_history.csv`, optional PDF and PNG |
 | Fig. 2a,b | Illustrative sequences P0–P3, local standardization, marginal Wasserstein and common geometry from `data/controls/gdnn_*.csv` | `Figure2.pdf`, `Figure2.png` |
 | Fig. 2c and Extended Data Table 1 | Four contrasts on 96 sensor segments, five channels and five fitted members. Average within engine before taking the mean and sample s.d. across engines. | `Table1.csv` |
-| Fig. 3a | Daily median margins relative to the preceding seven days for 17 selected examples, E022 history and 327 complete assessment pairs | `Figure3.pdf`, `Figure3.png` |
-| Fig. 3b | Exponential response and maximum approximation error over scaled elapsed time. The largest fitted bandwidth ratio among the 20 checkpoints is 0.89469. | `basis_error.csv` |
-| Fig. 3c and Methods | Three-mode mixtures at 3, 20 and 120 days. Reconstruct the fixed order-16 reference from initial and event coefficients, then truncate the same expansion. | `truncation.csv` and console diagnostics |
-| Fig. 3d and Extended Data Table 2 | Pooled MAE over all observations, interrupted postwash observations and closely spaced washes, for orders 0, 1, 2, 4, 8 and 16 | `Table2.csv`, `scored.csv.gz` |
-| Fig. 4a–d and Extended Data Table 3 | Estimated versus observed margins, paired engine errors, engine distributions, fold results and all 15 representation comparisons | `Figure4.pdf`, `Figure4.png`, `engines.csv`, `folds.csv`, `Table3.csv`, `members.csv` |
+| Fig. 3a–d and Extended Data Table 2 | Estimated versus observed margins, paired engine errors, engine distributions, fold results and all 15 representation comparisons | `Figure3.pdf`, `Figure3.png`, `engines.csv`, `folds.csv`, `Table2.csv`, `members.csv` |
+| Fig. 4a | Daily median margins relative to the preceding seven days for 17 selected examples, E022 history and 327 complete assessment pairs | `Figure4.pdf`, `Figure4.png` |
+| Fig. 4b | Exponential response and maximum approximation error over scaled elapsed time. The largest fitted bandwidth ratio among the 20 checkpoints is 0.89469. | `basis_error.csv` |
+| Fig. 4c and Methods | Three-mode mixtures at 3, 20 and 120 days. Reconstruct the fixed order-16 reference from initial and event coefficients, then truncate the same expansion. | `truncation.csv` and console diagnostics |
+| Fig. 4d and Extended Data Table 3 | Pooled MAE over all observations, interrupted postwash observations and closely spaced washes, for orders 0, 1, 2, 4, 8 and 16 | `Table3.csv`, `scored.csv.gz` |
 | Fig. 5 | E006 history, wash and reinstallation windows, known-reference estimates and observation calendar | `Figure5.pdf`, `Figure5.png`, `case.csv`, `case_metrics.csv` |
 | Extended Data Table 4 | Observation intervals and installation ages stratified by each fold's fitting-set quantiles | `Table4.csv` |
 | Extended Data Table 5 | Equal-weight averages across gaps, for returning observations 1, 2–5, 6–10 and 11–20 | `Table5.csv` |
 
-[figures.py](figures.py) produces portable redraws with the paper's numerical inputs. Typography, panel layout and labels for pseudonymous engines and dates differ from the manuscript artwork. Fig. 1 is a conceptual diagram and has no experiment to run.
+### How Fig. 1 relates to Fig. 5
+
+**Fig. 1a uses the same engine history as Fig. 5a.** Both cover E006 across installations I006 and I007, including all ten recorded washes. The curve in Fig. 1a shows the reference EGT margins. Fig. 5 compares the reference with the two models. Fig. 1a includes the initial margin used to start tracking. The other 723 timestamps and reference values are checked against `case.csv` when the figures are generated.
+
+[overview.py](overview.py) reads `data/observations.csv` and `data/wash_events.csv`. It standardizes each channel using the weighted median and interquartile range of the outer training engines in fold 4, clips the colour scale at ±2 and uses a shared margin scale across installations. The time axis compresses the two longest gaps. Lines break at gaps exceeding seven days. The circular insets show the third and fourth washes. The fourth is the wash examined in Fig. 5b. The small sensor displays in Fig. 1b,c also use E006.
+
+The script inserts the regenerated data graphics into [the fixed framework layout](overview_layout.svg) and writes a self-contained SVG. If Chrome, Chromium or Edge is installed, it also exports `Figure1.pdf` and `Figure1.png`. Set `MAGNE_BROWSER` to the browser executable if it is outside the standard locations. The SVG requires no browser installation to generate. [figures.py](figures.py) exports Figs. 2–5 as PDF and PNG. Typography, layout and the shifted calendar dates can differ from the manuscript.
 
 ### Geometry controls
 
@@ -101,13 +108,13 @@ This optional calculation runs on CPU with the 20 frozen MAGNE checkpoints. It e
 
 ### Wash analyses
 
-The recorded histories include 325 intervals between washes within engine observation spans. The median is 99 days and 95.1% exceed 30 days. Controlled response rates in Fig. 3b are probes scaled by the learned bandwidth. In Fig. 3c the mean truncation differences for orders 3, 4 and 8 are 0.015086, 0.0085936 and 0.002068 °C. Order 4 first meets the 0.01 °C mean-distortion budget. [bounds.py](bounds.py) computes the separate continuous-time certificate of 0.15254855 °C. The reference coefficients come from the retained order-16 analysis with seed 2029. This calculation holds the reference fixed. Table 2 compares separately trained models.
+The recorded histories include 325 intervals between washes within engine observation spans. The median is 99 days and 95.1% exceed 30 days. Controlled response rates in Fig. 4b are probes scaled by the learned bandwidth. In Fig. 4c the mean truncation differences for orders 3, 4 and 8 are 0.015086, 0.0085936 and 0.002068 °C. Order 4 first meets the 0.01 °C mean-distortion budget. [bounds.py](bounds.py) computes the separate continuous-time certificate of 0.15254855 °C. The reference coefficients come from the retained order-16 analysis with seed 2029. This calculation holds the reference fixed. Table 3 compares separately trained models.
 
 * **Interrupted observations**. Use the first gap of at least seven days within a postwash interval, with the preceding reading no later than day 7 and resumption no later than day 14. Score the first three days from resumption, excluding the upper endpoint. There are 28 observations across 8 events.
 * **Repeated washes**. The preceding wash was at most 30 days earlier. Score days 0 to 7 after the latest wash, excluding day 7. There are 100 observations across 16 events. Both analyses stay within the current wash interval and installation.
-* **All long gaps**. Table 5 uses 109 gaps of at least seven days with twenty returning observations, including 26 gaps containing a wash. It has a different denominator from Fig. 3d.
+* **All long gaps**. Table 5 uses 109 gaps of at least seven days with twenty returning observations, including 26 gaps containing a wash. It has a different denominator from Fig. 4d.
 
-These are retrospective scenario analyses. Candidate time windows were explored using the recorded results. The 0.1 °C paired-engine tolerance in Fig. 4 gives 32 lower, 3 comparable and 11 higher engine MAEs for MAGNE relative to the Wasserstein comparison.
+These are retrospective scenario analyses. Candidate time windows were explored using the recorded results. The 0.1 °C paired-engine tolerance in Fig. 3 gives 32 lower, 3 comparable and 11 higher engine MAEs for MAGNE relative to the Wasserstein comparison.
 
 ## Training
 
@@ -154,7 +161,7 @@ Use `python train.py check --device cpu --folds 1` for a short construction and 
 
 Each run uses 20 epochs, eight engines per batch, chunks of 64 and up to 200 past readings. AdamW uses a learning rate of 0.0003 and weight decay of 0.0001. Observation models use five initial observation-likelihood epochs. Sensor-free training skips that stage. Selection minimizes validation MSE averaged equally across engines. The selection window closes after five consecutive epochs without strict improvement and at least five eligible epochs. Ties retain the earlier checkpoint. The paper runs used validation scores for the final checkpoint decisions. Earlier exploration of selection rules included inspection of test trajectories.
 
-At each observation, the ensemble averages the five estimates in physical units and feeds the shared margin back into each member. Other state coordinates remain private. The Table 3 single-seed columns report the mean and sample standard deviation of the five independent fourfold MAEs. An average of their saved trajectories does not reproduce feedback inference.
+At each observation, the ensemble averages the five estimates in physical units and feeds the shared margin back into each member. Other state coordinates remain private. The Table 2 single-seed columns report the mean and sample standard deviation of the five independent fourfold MAEs. An average of their saved trajectories does not reproduce feedback inference.
 
 ### Known-reference comparison for Fig. 5
 

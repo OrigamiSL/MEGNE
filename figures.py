@@ -1,4 +1,4 @@
-"""Portable scientific redraws of the four data figures. No presentation software."""
+"""Portable scientific redraws of Figs. 1–5. No presentation software."""
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -153,7 +153,7 @@ def wash(out,ctl,obs,t,compression):
         ax.plot(range(6),t[col],'-o',color=BLUE)
         ax.scatter(3,t[col].iloc[3],s=80,color=ORANGE,zorder=4)
         ax.set(xticks=range(6),xticklabels=t.order_p,xlabel='Response order',ylabel='MAE (°C)')
-    save(f,out,3)
+    save(f,out,4)
 
 
 def performance(out,d,engines):
@@ -202,7 +202,7 @@ def performance(out,d,engines):
     for (i,j),v in np.ndenumerate(x):
         ax.text(j,i,f'{v:.2f}',ha='center',va='center',color='white' if v>x.max()*.6 else INK)
     ax.set_title('d   MAE by fold (°C)',loc='left')
-    save(f,out,4)
+    save(f,out,3)
 
 
 def longitudinal(out,g,obs,w):
@@ -258,8 +258,10 @@ def render(out,data,obs,w,d,engines,tables,c,g):
                          'axes.spines.right':False,'axes.spines.top':False,'text.color':INK,
                          'axes.edgecolor':'#9bacb4','axes.titlepad':12,'legend.frameon':False,
                          'pdf.fonttype':42})
+    from overview import overview
+    overview(out,data,obs,w,g)
     geometry(out,data/'controls',tables[0])
-    wash(out,data/'controls',obs,tables[1],c)
     performance(out,d,engines)
+    wash(out,data/'controls',obs,tables[2],c)
     longitudinal(out,g,obs,w)
 
