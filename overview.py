@@ -70,23 +70,22 @@ def graphics(data, obs, washes, case):
     y = d[TARGET].to_numpy()
     i,j = np.where(np.diff(t)>100)[0]
     assert (i,j)==(48,603)
-    # Piecewise elapsed-time axis: compress the long interruption in I and
-    # the gap between I and II. Keep both washes inside the first blank gap.
-    def pos(u):
-        return np.interp(u,[0,t[i],t[i+1],t[j],t[j+1],t[-1]],[LEFT,214,253,536,562,RIGHT])
-    x = pos(t)
-    wx = pos(wt)
+    # One elapsed-time scale for both installations and all measurement gaps.
+    x = LEFT+(RIGHT-LEFT)*t/t[-1]
+    wx = LEFT+(RIGHT-LEFT)*wt/t[-1]
+    gaps = np.flatnonzero(np.diff(t)>7)+1
     # Both installations use one vertical scale in degrees Celsius.
     yy = 173 - (y-y.min())*34/(y.max()-y.min())
     parts = {}
     a,b = x.copy(),x.copy()
     lines = []
-    for k in np.split(np.arange(len(t)),np.where(np.diff(t)>7)[0]+1):
+    for k in np.split(np.arange(len(t)),gaps):
         u = x[k]
-        a[k] = np.r_[max(LEFT,u[0]-.22),(u[1:]+u[:-1])/2]
-        b[k] = np.r_[(u[1:]+u[:-1])/2,min(RIGHT,u[-1]+.22)]
+        a[k] = np.r_[u[0],(u[1:]+u[:-1])/2]
+        b[k] = np.r_[(u[1:]+u[:-1])/2,u[-1]]
         lines.append(trace(u-188.976,yy[k]-136.063,'#1a2836',1.04,.54))
-    parts[18] = heat(z,a-LEFT,b-LEFT,RIGHT-LEFT,43.465)
+    # Match the decimal sensor values exported in Figure1_history.csv.
+    parts[18] = heat(z.astype(str).astype(float),a-LEFT,b-LEFT,RIGHT-LEFT,43.465)
     parts[20] = svg(461.102,41.575,''.join(lines))
     for n,samples,width,height in [(28,z[:-1:8],73.701,22.299),(32,z[-1:],4.724,17.008),
                                     (34,z[:-1:50],24.189,16.63)]:
@@ -99,12 +98,18 @@ def graphics(data, obs, washes, case):
     for n,idx,col,width,colour in [(6,0,'ZT49',120.189,'#006788'),(8,1,'ZPCN12',132.283,'#00877e')]:
         sl = slice(*windows[idx])
         vals = d[col].values[sl]
-        u = 2+(width-4)*(x[sl]-x[sl][0])/np.ptp(x[sl])
+        u = 2+(width-4)*(t[sl]-t[sl][0])/np.ptp(t[sl])
         v = 26-22*(vals-vals.min())/np.ptp(vals)
-        if idx==0:
-            content = trace(u,v,colour,0,.5)+trace(u,gaussian_filter1d(v,10),colour,1.6)
-        else:
-            content = trace(u,v,colour,1.05)
+        # Keep the selected windows, but never join or smooth across a gap.
+        cuts = gaps[(gaps>sl.start)&(gaps<sl.stop)]-sl.start
+        content = ''.join(f'<rect x="{u[j-1]}" y="1" width="{u[j]-u[j-1]}" '
+                          'height="26.8" fill="#e2e8ed"/>' for j in cuts)
+        for k in np.split(np.arange(len(v)),cuts):
+            if idx==0:
+                trend = gaussian_filter1d(v[k], min(10,max(1,len(k)/5)))
+                content += trace(u[k],v[k],colour,0,.5)+trace(u[k],trend,colour,1.6)
+            else:
+                content += trace(u[k],v[k],colour,1.05)
         parts[n] = svg(width,28.724,content)
     grid = np.linspace(-3.6,3.6,125)
     phase = []
@@ -160,6 +165,17 @@ def overview(out,data,obs,washes,case):
     parts,wx,_,_,frame = graphics(data,obs,washes,case)
     frame.to_csv(out/'Figure1_history.csv',index=False)
     layout = ET.parse(Path(__file__).with_name('overview_layout.svg')).getroot()
+    times = frame[TIME].diff()/DAY
+    x = frame.x_px.to_numpy()
+    gap_indices = list(frame.index[times>7])
+    bands = layout.findall('./{*}g[@data-gap]')
+    assert len(bands) == len(gap_indices)
+    for band,j in zip(bands,gap_indices):
+        band[0].set('x',str(x[j-1]))
+        band[0].set('width',str(x[j]-x[j-1]))
+    for label in layout.findall('./{*}g[@data-duration]'):
+        j = int(label.get('data-duration'))
+        label.find('.//{*}tspan').text = f'{times[j]:.0f}-day observation gap'
     slots = layout.findall('./{*}svg[@data-slot]')
     assert len(slots)==len(parts)
     for slot in slots:
