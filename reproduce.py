@@ -1,4 +1,4 @@
-"""Rebuild all five Extended Data tables, Figs. 1-5 and paper diagnostics."""
+"""Rebuild all six Extended Data tables, Figs. 1-5 and paper diagnostics."""
 import argparse
 import hashlib
 import json
@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from bounds import basis, interval_certificate
+from positional_response import table6
 
 ROOT = Path(__file__).resolve().parent
 D = ROOT/'data'
@@ -224,6 +225,7 @@ def main():
         if args.verify:
             pd.testing.assert_frame_equal(tab,pd.read_csv(D/'expected'/f'{source}_values.csv'),
                                           check_dtype=False,rtol=0,atol=1e-10)
+    table6(out, verify=args.verify)
     c = compression(obs)
     c.to_csv(out/'truncation.csv',index=False)
     g = case(d,args.reference,out)

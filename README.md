@@ -19,7 +19,7 @@ python -m pip install -r requirements.txt
 python reproduce.py --verify
 ```
 
-The last command runs on CPU. It recomputes numerical results from the archived estimates and controlled experiments, recreates Figs. 1–5 (see [Paper results](#paper-results) for file formats), and writes the five Extended Data tables as full-precision CSVs to `outputs/paper/`. It checks the data files against [SHA256SUMS](SHA256SUMS) and the table values against [the published-run values](data/expected/). Use `python reproduce.py` to regenerate outputs without these checks.
+The last command runs on CPU. It recomputes numerical results from the archived estimates, trained weights and controlled experiments, recreates Figs. 1–5 (see [Paper results](#paper-results) for file formats), and writes the six Extended Data tables as full-precision CSVs to `outputs/paper/`. It verifies the data files against [SHA256SUMS](SHA256SUMS), checks the archived [reference values](data/expected/) and cross-checks positional derivatives with PyTorch autograd. Use `python reproduce.py` to regenerate outputs without these checks.
 
 For training or inference on an NVIDIA GPU, the study environment used Python 3.11.4, PyTorch 2.1.0 with CUDA 11.8 and an RTX 3090. For this environment, install the CUDA wheel before the remaining requirements in a fresh environment.
 
@@ -88,6 +88,7 @@ The main evaluation covers 33,413 non-initial observations. MAGNE obtained **3.2
 | Fig. 5 | E006 history, wash and reinstallation windows, known-reference estimates and observation calendar | `Figure5.pdf`, `Figure5.png`, `case.csv`, `case_metrics.csv` |
 | Extended Data Table 4 | Observation intervals and installation ages stratified by each fold's fitting-set quantiles | `Table4.csv` |
 | Extended Data Table 5 | Equal-weight averages across gaps, for returning observations 1, 2–5, 6–10 and 11–20 | `Table5.csv` |
+| Extended Data Table 6 | Minimum absolute difference between positional derivatives for each fold and seed, computed across four first-layer temporal-attention heads and 45 pairs of positions per head | `Table6.csv` |
 
 ### How Fig. 1 relates to Fig. 5
 
@@ -179,7 +180,8 @@ Run `python reference.py --check --device cpu` to exercise both data paths witho
 * [magne/](magne/) contains the GDNN backbone, signal processing, observation, memory and filtering components.
 * [scripts/experiments/](scripts/experiments/) contains the model variants, auxiliary objectives, synchronized ensemble and geometry controls. [train.py](train.py) selects the final routes.
 * [sage/](sage/) and [scripts/evaluation/](scripts/evaluation/) implement the case comparator.
+* [positional_response.py](positional_response.py) checks the positional-response condition of Theorem 2 at a length-ten zero segment. Run `python positional_response.py --verify` to regenerate Table 6 on CPU.
 * [reproduce.py](reproduce.py) defines the cohort, metrics, scenario windows and table calculations. Generated files stay in `outputs/` and leave the archived data unchanged.
 
-The [full reference list](REFERENCES.md) and [BibTeX file](references.bib) contain all 42 references in manuscript order, including the dataset. The code license is provided in [LICENSE](LICENSE). This is a research implementation. No operational certification is implied.
+The [full reference list](REFERENCES.md) and [BibTeX file](references.bib) contain all 47 references in manuscript order, including the dataset. The code license is provided in [LICENSE](LICENSE). This is a research implementation. No operational certification is implied.
 
