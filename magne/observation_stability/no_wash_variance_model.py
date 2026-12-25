@@ -47,8 +47,6 @@ def install(model):
         raise ValueError('Expected the original 49812-parameter observation35 model')
     before={k:v.detach().clone() for k,v in model.state_dict().items()}
     parameter_ids={k:id(v) for k,v in model.named_parameters()}
-    # Meta construction/to_empty allocates the retained shape without drawing
-    # unused random weights or resetting any original trained module.
     trimmed=nn.Linear(layer.in_features,len(EVENT_ROW_MAP),bias=True,
         device='meta',dtype=layer.weight.dtype).to_empty(device=layer.weight.device)
     index=torch.tensor(EVENT_ROW_MAP,device=layer.weight.device)

@@ -43,9 +43,6 @@ class ProcessOnlyBase(nn.Module):
         self.modes = 4
         if fresh_base.modes != self.modes or fresh_base.events[-1].out_features != 6:
             raise ValueError("Expected the production four-response event parameterization")
-        # The newly declared one-input layer uses its actual native width.
-        # Its retained bias and downstream drift start at the common fresh
-        # production values. No raw-sensor weight columns are retained.
         self.control = nn.Sequential(nn.Linear(1, 24), nn.Tanh())
         self.drift = nn.Linear(24, 1)
         self.events = nn.Sequential(nn.Linear(2, 24), nn.Tanh(), nn.Linear(24, 5))
@@ -64,7 +61,6 @@ class ProcessOnlyBase(nn.Module):
 
     def event_terms(self, batch):
         event = self.events(batch["event_context"])
-        # Preserve the production J and four delayed-write transformations.
         return torch.tanh(event[..., 0]), torch.tanh(event[..., 1:])/self.modes
 
     def initial_memory(self, batch):

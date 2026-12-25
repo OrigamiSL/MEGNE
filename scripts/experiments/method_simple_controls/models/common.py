@@ -5,8 +5,6 @@ import importlib
 import torch
 
 METHODS = ("nonstationary", "timemixer", "cfc", "smolk", "tphate")
-# The separate no-GDNN model has no native encoder and is constructed by the
-# study's outer-model factory, rather than being disguised as another method.
 VARIANTS = METHODS
 
 

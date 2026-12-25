@@ -535,10 +535,6 @@ class SensorHistoryRUL(nn.Module):
         nn.init.normal_(self.residual_predictor.weight, std=0.02)
         nn.init.zeros_(self.residual_predictor.bias)
 
-        # The output prior is explicitly monotone decreasing in physical age and
-        # valid-window coverage. Operating-condition exposure remains unconstrained.
-        # Preserve the intended high/neutral initial RUL scale under either
-        # output activation. softplus(log(exp(1)-1)) = 1.
         initial_prior_bias = (
             torch.log(torch.expm1(torch.tensor(1.0)))
             if output_activation == "softplus" else torch.tensor(3.0)
@@ -548,9 +544,6 @@ class SensorHistoryRUL(nn.Module):
         self.coverage_decay_raw = nn.Parameter(torch.tensor(0.0))
         self.gate_exponent_raw = nn.Parameter(torch.tensor(0.5413))
         if self.wash_conditioning:
-            # Wash metadata conditions the sensor patch representation; it is
-            # never introduced as an additional variable token.  Therefore
-            # channel attention still operates exclusively over sensors.
             self.wash_event_embedding = nn.Embedding(2, self.attention_dim)
             nn.init.zeros_(self.wash_event_embedding.weight)
             nn.init.normal_(self.wash_event_embedding.weight[1], std=0.02)
@@ -563,10 +556,6 @@ class SensorHistoryRUL(nn.Module):
             self.wash_event_embedding = None
             self.wash_count_projection = None
             self.wash_condition_norm = None
-        # A softplus parameterization makes the learned restoration energy
-        # non-negative without a hand-set multiplier or clipping threshold.
-        # In quality-only mode, wash metadata bypasses all input tokens and
-        # attention blocks and acts exclusively on the output prior.
         if self.wash_quality_output:
             self.wash_gain_raw = nn.Parameter(torch.tensor(-2.0))
         else:
@@ -581,10 +570,6 @@ class SensorHistoryRUL(nn.Module):
         else:
             self.prior_exposure = None
         if self.quality_wash_count_index is not None:
-            # The attention kernel still receives every exposure channel, but
-            # the output prior receives only normalized cumulative wash count.
-            # A non-negative gain makes its restoration effect compete with
-            # the explicitly non-negative absolute-age decay.
             self.quality_wash_gain_raw = nn.Parameter(torch.tensor(-2.0))
         else:
             self.register_parameter("quality_wash_gain_raw", None)
@@ -893,5 +878,4 @@ class SensorHistoryRUL(nn.Module):
         return {"total": total, "trainable": trainable}
 
 
-# Public experiment name for the raw-value, causal-kernel, quality-gated model.
 AbsoluteRUL = SensorHistoryRUL

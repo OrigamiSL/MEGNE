@@ -190,7 +190,6 @@ class EventLocalObjective:
         row_index=torch.tensor([x[0] for x in locations],device=loss.device)
         col_index=torch.tensor([x[1] for x in locations],device=loss.device)
         loss=loss.index_put((row_index,col_index),squared)
-        # No loss gradients flow through the compact diagnostic values.
         audit.update(predicted_increment=predicted.detach(),target_increment=target,
             background_increment=torch.stack(background_terms),old_tail_increment=torch.stack(old_terms),
             new_event_increment=event_increment.detach(),locations=locations)

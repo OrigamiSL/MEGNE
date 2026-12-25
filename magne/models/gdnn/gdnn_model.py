@@ -23,9 +23,6 @@ class GDNN(AbsoluteRUL):
         for block in self.blocks:
             block.time_attention = GDNNTimeAttention(block.time_attention, self.num_sensors, beta)
         self.current_pool = GDNNCurrentPooling(self.current_pool, self.num_sensors, beta)
-        # This encoder is used exclusively with return_feature=True. Remove
-        # its unused scalar predictor after assembling the validated backbone;
-        # all active initial tensors and the constructor RNG schedule stay intact.
         for name in ('output_norm', 'residual_predictor', 'prior_bias',
                      'age_decay_raw', 'coverage_decay_raw', 'gate_exponent_raw'):
             delattr(self, name)

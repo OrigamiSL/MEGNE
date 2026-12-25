@@ -28,7 +28,6 @@ class QuantileStatistics(nn.Module):
         edges = sorted({Fraction(k, n) for n in range(1, patch_size+1) for k in range(n+1)})
         mids = [float((a+b)/2) for a, b in zip(edges[:-1], edges[1:])]
         widths = [float(b-a) for a, b in zip(edges[:-1], edges[1:])]
-        # Store float64 constants so double-precision theorem checks are honest.
         self.register_buffer("midpoints", torch.tensor(mids, dtype=torch.float64), persistent=False)
         self.register_buffer("sqrt_widths", torch.tensor(widths, dtype=torch.float64).sqrt(), persistent=False)
 
@@ -91,7 +90,6 @@ class GDNNGeometry(nn.Module):
                 self.content.bias.copy_(original.qkv.bias[:width])
             self.statistics.load_state_dict(original.distribution_cross.state_dict())
             self.cross_gate.copy_(original.cross_gate)
-            # The symmetric delta-age component of the old unnormalized cross.
             old = original.absolute_cross.weight
             self.age.weight.copy_((old[:, 1]+.5*(old[:, 2]-old[:, 0]))[:, None])
 

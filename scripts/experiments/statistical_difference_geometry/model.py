@@ -185,7 +185,6 @@ def install(model, initialization, variant, install_seed):
         independent_wash_variance=False, parameters=sum(p.numel() for p in model.parameters()))
     # The twenty statistical coordinates can have very different variances.
     # Use full float32 products in Gaussian algebra, rather than TF32 rounding.
-    # Neural encoder autocast remains the accepted bfloat16 setting.
     torch.set_float32_matmul_precision('highest')
     model.statistical_geometry_audit['Gaussian_matmul_precision'] = 'highest'
     audit_model(model, variant)

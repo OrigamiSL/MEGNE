@@ -21,9 +21,6 @@ def temperature_from_log(log_tau):
     """Keep the native exp graph unless its dtype cannot represent the result."""
     if not bool(torch.isfinite(log_tau).all()):
         raise FloatingPointError("Nonfinite NST log-temperature input")
-    # The probe inherits the current autocast policy but consumes no random
-    # numbers and has no autograd graph. All-finite calls execute the original
-    # log_tau.exp() operation below, unchanged.
     with torch.no_grad():
         probe = log_tau.detach().exp()
         overflow = ~torch.isfinite(probe).all(-1)
@@ -125,8 +122,6 @@ def _wide_temperature_attention(q, k, v, key_valid, log_tau, delta, dropout, tra
         scores = scores.masked_fill(~keep, -float("inf"))
         probabilities = torch.softmax(scores, dim=-1)
         probabilities = F.dropout(probabilities, p=dropout, training=training)
-        # The logits/probabilities need the wide domain; the value aggregate
-        # returns to the ordinary native precision used by the existing core.
         aggregate_dtype = torch.float64 if v.dtype == torch.float64 else torch.float32
         output = torch.matmul(probabilities.to(aggregate_dtype), v.to(aggregate_dtype))
     return output.to(v.dtype)
@@ -155,8 +150,6 @@ def de_stationary_attention(q, k, v, key_valid, tau, delta, dropout=0., training
             q[overflow], k[overflow], v[overflow], key_valid[overflow],
             log_tau[overflow], delta[overflow], dropout, training)
         return output
-    # All-native-finite calls retain the original operator sequence and dropout
-    # RNG consumption verbatim. Completed finite runs are therefore unchanged.
     safe_valid = key_valid.clone()
     safe_valid[:, -1] |= ~key_valid.any(-1)
     with torch.autocast(device_type=q.device.type, enabled=False):
@@ -223,9 +216,6 @@ class Encoder(BaseEncoder):
         if self.window % self.patch_size:
             raise ValueError("Nonstationary adapter window must divide into ten-record patches")
         self.tokens = self.window//self.patch_size
-        # The common data loader supplies robust TRAIN coordinates. These fixed
-        # buffers convert them to the official TRAIN StandardScaler coordinates.
-        # Identity defaults keep standalone use and unfitted selfchecks valid.
         self.register_buffer("native_input_center", torch.zeros(10))
         self.register_buffer("native_input_scale", torch.ones(10))
         heads = next(h for h in (4, 2, 1) if self.hidden % h == 0)
@@ -238,8 +228,6 @@ class Encoder(BaseEncoder):
 
     def forward(self, sequence, age, valid):
         raw, _, mask = compact(sequence, age, valid, self.window, self.window)
-        # Centralizing the fixed transform here applies it equally to history,
-        # current-inclusive observations, initial singletons and GLS fit calls.
         raw = torch.where(mask[..., None],
                           (raw-self.native_input_center)/self.native_input_scale,
                           torch.zeros_like(raw))

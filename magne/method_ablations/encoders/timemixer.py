@@ -44,8 +44,6 @@ class PastDecomposableMixing(nn.Module):
     def forward(self, values, masks):
         season, trend = [], []
         for x, m in zip(values, masks):
-            # This is the official PDM decomposition of *embedded* sequences,
-            # distinct from pre_enc's raw normalized ten-sensor decomposition.
             tr = moving_average(x, m, kernel=5)
             season.append(self.cross(x-tr)*m[..., None])
             trend.append(self.cross(tr)*m[..., None])
@@ -61,8 +59,6 @@ class Encoder(BaseEncoder):
         super().__init__(window, hidden, dropout, **kwargs)
         if self.window < 4 or self.window % 4:
             raise ValueError("TimeMixer window must be divisible by four")
-        # Common QC supplies repaired robust TRAIN coordinates. Fixed buffers
-        # reproduce the native TRAIN StandardScaler before per-scale Normalize.
         self.register_buffer("native_input_center", torch.zeros(10))
         self.register_buffer("native_input_scale", torch.ones(10))
         self.lengths = [self.window, self.window//2, self.window//4]

@@ -16,8 +16,6 @@ def build_series(frame, washes, scaler, device, variant):
         item.values.pop('history', None)
         if difference:
             continue
-        # Keep exactly the existing event metadata convention. No sensor or EGT
-        # difference is computed to create these time/count fields.
         dates = item.frame.observation_datetime.to_numpy(dtype='datetime64[ns]')
         days = ((dates-dates[0])/np.timedelta64(1, 'D')).astype(np.float64)
         events = washes[washes.physical_engine_id.eq(engine)].sort_values('wash_datetime')

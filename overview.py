@@ -70,11 +70,9 @@ def graphics(data, obs, washes, case):
     y = d[TARGET].to_numpy()
     i,j = np.where(np.diff(t)>100)[0]
     assert (i,j)==(48,603)
-    # One elapsed-time scale for both installations and all measurement gaps.
     x = LEFT+(RIGHT-LEFT)*t/t[-1]
     wx = LEFT+(RIGHT-LEFT)*wt/t[-1]
     gaps = np.flatnonzero(np.diff(t)>7)+1
-    # Both installations use one vertical scale in degrees Celsius.
     yy = 173 - (y-y.min())*34/(y.max()-y.min())
     parts = {}
     a,b = x.copy(),x.copy()
@@ -84,7 +82,6 @@ def graphics(data, obs, washes, case):
         a[k] = np.r_[u[0],(u[1:]+u[:-1])/2]
         b[k] = np.r_[(u[1:]+u[:-1])/2,u[-1]]
         lines.append(trace(u-188.976,yy[k]-136.063,'#1a2836',1.04,.54))
-    # Match the decimal sensor values exported in Figure1_history.csv.
     parts[18] = heat(z.astype(str).astype(float),a-LEFT,b-LEFT,RIGHT-LEFT,43.465)
     parts[20] = svg(461.102,41.575,''.join(lines))
     for n,samples,width,height in [(28,z[:-1:8],73.701,22.299),(32,z[-1:],4.724,17.008),
@@ -137,7 +134,6 @@ def graphics(data, obs, washes, case):
 
 
 def render_browser(out):
-    # Use the local Chromium print engine for vector PDF. SVG is always produced.
     browser = os.environ.get('MAGNE_BROWSER') or next((shutil.which(b) for b in
         ('google-chrome','chromium','chromium-browser','chrome','msedge') if shutil.which(b)),None)
     if not browser:

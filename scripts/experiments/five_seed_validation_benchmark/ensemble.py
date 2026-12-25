@@ -136,7 +136,6 @@ def synchronized_scan(y:torch.Tensor, observation:torch.Tensor, noise:torch.Tens
     for i in range(initial.size(2)):
         use=active[:,:,i]&(known[:,:,i]<.5)
         if kind==1:
-            # Native scan_absolute arithmetic, including Joseph scalar form.
             m=mean[...,0];p=covariance[...,0,0]
             prior=m+drift[:,:,i]*dt[:,:,i]
             prior_p=p+process[:,:,i]*dt[:,:,i]+jump_var[:,:,i]

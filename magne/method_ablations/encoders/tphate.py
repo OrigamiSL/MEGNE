@@ -22,7 +22,6 @@ class Encoder(BaseEncoder):
     def __init__(self, window=200, hidden=32, dropout=.1,
                  knn=5, alpha=40., diffusion_steps=2, **kwargs):
         super().__init__(window, hidden, dropout, **kwargs)
-        # These are algorithmic bandwidth/diffusion settings, not physical constants.
         self.knn = int(knn)
         self.alpha = float(alpha)
         self.diffusion_steps = int(diffusion_steps)
@@ -34,8 +33,6 @@ class Encoder(BaseEncoder):
     @torch.no_grad()
     def _geometry(self, sequence, age, valid, return_components=False):
         x, _, mask = compact(sequence, age, valid, self.window)
-        # Keep explicit float64 for the independent reference check. Production
-        # float16/bfloat16 inputs use float32 geometry outside the AMP context.
         with torch.autocast(device_type=x.device.type, enabled=False):
             x = x.to(torch.float64 if x.dtype == torch.float64 else torch.float32)
             b, n, _ = x.shape
@@ -53,7 +50,6 @@ class Encoder(BaseEncoder):
             epsilon = sorted_distance.gather(-1, kth[:, None, None].expand(-1, n, 1)).squeeze(-1)
             epsilon = torch.where(torch.isfinite(epsilon), epsilon, torch.zeros_like(epsilon))
             epsilon = epsilon.clamp_min(torch.finfo(x.dtype).eps)
-            # Log/exponential evaluation avoids overflow for the alpha-decay kernel.
             ratio = distance/epsilon[:, :, None]
             # Once the outer exp falls below the smallest normal float, further
             # growth is numerically irrelevant. Derive the bound from dtype.
@@ -67,7 +63,6 @@ class Encoder(BaseEncoder):
             mean = x.sum(1, keepdim=True)/count.clamp_min(1)[:, None, None]
             centered = (x-mean)*mask[..., None]
             energy = centered.square().sum(1)
-            # FFT obtains all nonnegative-lag autocovariances at once.
             spectrum = torch.fft.rfft(centered, n=2*n, dim=1)
             correlation = torch.fft.irfft(spectrum.conj()*spectrum, n=2*n, dim=1)[:, :n]
             observed_min = x.masked_fill(~mask[..., None], float("inf")).amin(1)

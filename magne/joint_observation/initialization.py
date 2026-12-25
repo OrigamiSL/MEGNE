@@ -77,8 +77,6 @@ def initialize_model(initialization, target_scale, args, clock_units=None):
     shared = {k:reference[k] for k,v in native.items() if k in reference and v.shape == reference[k].shape and k.rsplit('.',1)[0] not in changed}
     model.load_state_dict({**native, **shared}, strict=True)
     if clock_units is not None:
-        # Preserve the accepted common initialization/RNG schedule and copy
-        # the complete actual-width observation tensor.
         with torch.random.fork_rng(devices=[]):
             model.base.configure_observation_clocks(clock_units)
         with torch.no_grad():

@@ -31,7 +31,6 @@ def spec_for(name):
     if name in STATS:
         return stats.get_spec(name)
     if name == 'MAGNE':
-        # Use the native order-four constructor and the J20 objective.
         return replace(get_spec('p_8'), variant=name, modes=4)
     return get_spec(name)
 

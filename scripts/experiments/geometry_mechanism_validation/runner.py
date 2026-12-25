@@ -82,8 +82,6 @@ def evaluate_pair(backbone,pair,fixed_age):
     valid=torch.ones((2,10),dtype=torch.bool)
     backbone.patch_embedding.valid=valid
     tokens=backbone.patch_embedding(sequence[:,None]).permute(0,2,3,1)
-    # The parameter-free helper changes only extraction stride for two COMPLETE
-    # patches. It uses the same quantile grid, epsilon and mean/sigma definitions.
     qs=QuantileStatistics(10,10,backbone.quantile_statistics.epsilon)
     paired=qs(torch.cat([sequence[0],sequence[1]],-1)[None],torch.ones((1,20),dtype=torch.bool))
     paired_age=torch.full((1,2),fixed_age,dtype=dtype)

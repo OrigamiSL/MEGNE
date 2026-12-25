@@ -86,8 +86,6 @@ initialization obtained by taking min/max of a one-element rate grid.
         gain = elapsed*radius
         zero, one = torch.zeros_like(gain), torch.ones_like(gain)
         if self.order <= 4:
-            # Keep the exact production arithmetic at p=4, including its
-            # polynomial terms, so the zero-round reference check is bitwise.
             powers = [one, gain, gain.square()/2, gain.pow(3)/6]
             rows = [torch.stack([powers[j-i] if j >= i else zero
                                  for j in range(self.order)], -1)
@@ -250,8 +248,6 @@ The experiment runner must not call the production Age35 installer again.
         if actual[key].shape != value.shape or actual[key].dtype != value.dtype:
             raise AssertionError("A shared tensor changed shape/dtype: "+key)
         actual[key] = value
-    # Keep the common immediate jump and variance at exactly the original
-    # initial values. All delayed-coordinate outputs start at zero for all p.
     actual['base.events.2.weight'][:2] = reference['base.events.2.weight'][:2]
     actual['base.events.2.bias'][:2] = reference['base.events.2.bias'][:2]
     model.load_state_dict(actual, strict=True)

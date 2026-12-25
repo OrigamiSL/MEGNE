@@ -44,9 +44,6 @@ class ProfilePatchEmbedding(nn.Module):
                 features,_=standardized_patch_values(sequence,valid,self.patch_size,self.stride)
                 mask=valid.bool().unfold(-1,self.patch_size,self.stride)[:,None]
                 bundle=PatchBundle(None,None,None,None,None,None,None,features,mask[:,0].any(-1))
-                # These profiles have no raw-statistic or quantile geometry.
-                # The statistics required by local standardization stay inside
-                # that transform and are never exposed to a learned side path.
             tokens=self.projection(features)
             return tokens*bundle.valid[:,None,:,None].to(tokens.dtype),bundle
         with torch.autocast(device_type=sequence.device.type,enabled=False):

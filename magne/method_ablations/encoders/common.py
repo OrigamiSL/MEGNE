@@ -96,7 +96,6 @@ class BaseEncoder(nn.Module):
     """All baselines expose the same supervised feature interface."""
     def __init__(self, window=200, hidden=32, dropout=.1, **kwargs):
         super().__init__()
-        # Explicit aliases ease use with the production factory's names.
         self.window = int(kwargs.pop("lookback", window))
         self.hidden = int(kwargs.pop("hidden_dim", hidden))
         kwargs.pop("num_sensors", None)

@@ -80,7 +80,6 @@ def main():
         clean=snapshot(model,batch);other=snapshot(model,permuted)
         error=max_error(clean,other)
         if error>3e-5:raise AssertionError(f'{name}: raw order leaked: {error}')
-        # No raw array is available to the actual model's forward.
         if 'sequence' in batch or 'initial_x' in batch or batch['x'].shape[-1]!=20:
             raise AssertionError('Raw sensor data survived the distribution boundary')
         shape_batch=module.prepare_batch(reshaped)
@@ -98,8 +97,6 @@ def main():
             reference=(raw['sequence'][0,0,:,:10].sort(-1).values-
                        reshaped['sequence'][0,0,:,:10].sort(-1).values).square().mean()
             torch.testing.assert_close(bundle.moment_distance[0,0,1],reference,atol=2e-5,rtol=2e-5)
-        # Strict reconstruction includes every learned tensor and produces
-        # identical full outputs/auxiliary likelihoods on the same batch.
         restored=module.construct(relative,10.,module.VARIANT,2127,model_args(),absolute_initialization=init).eval()
         restored.load_state_dict(model.state_dict(),strict=True)
         restore_error=max_error(clean,snapshot(restored,batch))

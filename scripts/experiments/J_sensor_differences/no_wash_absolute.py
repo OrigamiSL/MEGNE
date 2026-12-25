@@ -183,8 +183,6 @@ class AbsoluteNoWashFilter(nn.Module):
         else:mean,covariance,empty=state
         if mean.shape!=(y.size(0),1) or covariance.shape!=(y.size(0),1,1) or empty.shape!=(y.size(0),0):
             raise ValueError('Expected one absolute margin coordinate and no reference/wash coordinates')
-        # The scalar Gaussian recursion has no memory operations. Its empty
-        # compatibility state is carried outside the differentiable JIT graph.
         output=scan_absolute(y,h,noise,drift,process,install,batch['dt'],
             batch['known'],batch['active'],mean,covariance)
         numerator=torch.cholesky_solve(h,torch.linalg.cholesky(noise))
@@ -209,8 +207,6 @@ def install(model_noQ,absolute_initialization):
         base.sensitivity.copy_(torch.as_tensor(absolute_initialization['sensitivity'],device=base.sensitivity.device,dtype=base.sensitivity.dtype))
         base.offset.bias.copy_(torch.as_tensor(absolute_initialization['intercept'],device=base.offset.bias.device,dtype=base.offset.bias.dtype))
         covariance=torch.as_tensor(absolute_initialization['covariance'],device=base.covariance_raw.device,dtype=base.covariance_raw.dtype)
-        # Invert the unchanged positive-Cholesky parameterization, including
-        # its numerical diagonal floors, to initialize the fitted base R.
         chol=torch.linalg.cholesky(covariance-torch.eye(10,device=covariance.device)*1e-5)
         positive=chol.diagonal()-1e-4
         if not bool((positive>0).all()):raise ValueError('Fitted covariance is below the retained numerical floor')

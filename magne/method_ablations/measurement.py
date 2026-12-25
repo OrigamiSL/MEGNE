@@ -97,8 +97,6 @@ def fit_observation(frame, engines, scaler, encoder, device, amp=False):
     # Gaussian coordinates may have unrelated native encoder units. An
     # invertible TRAIN-residual RMS unit change prevents casting a highly
     # correlated covariance to float32 from destroying positive definiteness.
-    # This transforms only encoded likelihood coordinates, not sensor inputs
-    # or an extra moment feature branch.
     units = np.sqrt(weight@np.square(residual))
     units = np.where(units > 0, units, 1.)
     projection = projection/units[:, None]

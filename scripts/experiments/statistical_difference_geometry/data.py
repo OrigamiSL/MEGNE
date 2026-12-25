@@ -85,7 +85,6 @@ def batch_chunk(series, engines, offset, chunk, window):
             qinitial.append(item.values['quantile_x'][0])
     transform = wasserstein2.prepare_batch if variant == 'wasserstein2' else moment_only.prepare_batch
     out = transform(raw, current, torch.stack(previous))
-    # initial_x now contains only twenty moment coordinates, never raw10.
     out['initial_x'] = torch.stack(initial)
     out['sensor_valid'] = out['sensor_valid'] * torch.stack(initial_valid)[:, None].repeat_interleave(2, -1)
     previous_all = torch.cat([out['previous_x'][:, None], current[:, :-1]], 1)

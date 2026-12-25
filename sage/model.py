@@ -54,7 +54,6 @@ class PostWashReferenceMargin(nn.Module):
         feature_dim = self.encoder.attention_dim
         self.residual_norm = nn.LayerNorm(feature_dim + 1)
         self.residual_head = nn.Linear(feature_dim + 1, 1)
-        # At initialization, prediction equals the measured post-wash margin.
         nn.init.zeros_(self.residual_head.weight)
         nn.init.zeros_(self.residual_head.bias)
         self.cmapss_quality_gate = bool(args.cmapss_quality_gate)
@@ -91,9 +90,6 @@ class PostWashReferenceMargin(nn.Module):
                 raise ValueError(
                     "C-MAPSS quality gate requires days_since_interval_start"
                 )
-            # These are the same non-negative parameterizations and initial
-            # values as the retained C-MAPSS AbsoluteRUL quality head. The only
-            # added clock is normalized time since the retained interval start.
             self.absolute_decay_raw = nn.Parameter(torch.tensor(0.0))
             self.relative_decay_raw = nn.Parameter(torch.tensor(0.0))
             self.coverage_decay_raw = nn.Parameter(torch.tensor(0.0))
@@ -202,7 +198,6 @@ class PostWashReferenceMargin(nn.Module):
             self.patch_quality_decay_root = nn.Parameter(torch.tensor(
                 max(float(patch_quality_decay_init), 0.0) ** 0.5
             ))
-            # softplus(0.5413) is approximately one, so the gate starts as q.
             self.patch_quality_exponent_raw = nn.Parameter(torch.tensor(0.5413))
         else:
             self.register_parameter("patch_quality_decay_root", None)

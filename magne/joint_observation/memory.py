@@ -26,8 +26,6 @@ class GatedFourCascade(nn.Module):
         gain = elapsed*radius
         zero = torch.zeros_like(gain)
         one = torch.ones_like(gain)
-        # Shared gate on four residual levels:
-        # z0' = q^u*(z0 + g*z1 + g^2/2*z2 + g^3/6*z3), etc.
         rows = [
             torch.stack([one, gain, gain.square()/2, gain.pow(3)/6], -1),
             torch.stack([zero, one, gain, gain.square()/2], -1),
