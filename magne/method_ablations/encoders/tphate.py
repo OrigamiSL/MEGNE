@@ -39,20 +39,14 @@ class Encoder(BaseEncoder):
             count = mask.sum(-1)
             active_pairs = mask[:, :, None] & mask[:, None, :]
             diagonal = torch.eye(n, device=x.device, dtype=torch.bool)[None]
-            # Direct Euclidean evaluation also gives exact zero for duplicate
-            # records, without cancellation in ||x||^2+||y||^2-2<x,y>.
             distance = torch.cdist(x, x, compute_mode="donot_use_mm_for_euclid_dist")
             candidates = distance.masked_fill(~active_pairs | diagonal, float("inf"))
             sorted_distance = candidates.sort(-1).values
-            # Official kNNGraph caps knn at n_samples-2 and then includes self
-            # in the search. n=1,2 need a declared small-window extension.
             kth = (count-2).clamp(min=1, max=self.knn)-1
             epsilon = sorted_distance.gather(-1, kth[:, None, None].expand(-1, n, 1)).squeeze(-1)
             epsilon = torch.where(torch.isfinite(epsilon), epsilon, torch.zeros_like(epsilon))
             epsilon = epsilon.clamp_min(torch.finfo(x.dtype).eps)
             ratio = distance/epsilon[:, :, None]
-            # Once the outer exp falls below the smallest normal float, further
-            # growth is numerically irrelevant. Derive the bound from dtype.
             max_log_power = math.log(-math.log(torch.finfo(x.dtype).tiny))
             powered = torch.exp((self.alpha*torch.log(ratio.clamp_min(torch.finfo(x.dtype).tiny))).clamp(max=max_log_power))
             kernel = torch.exp(-powered)
@@ -75,7 +69,6 @@ class Encoder(BaseEncoder):
             negative = (acf < 0) & (lags[None] > 0)
             sentinel = torch.full_like(acf, n, dtype=torch.long)
             first_negative = torch.where(negative, lags[None].expand(b, -1), sentinel).amin(-1)
-            # A finite window with no zero crossing uses its available lag support.
             max_lag = torch.minimum(first_negative, count)
             lag_matrix = (lags[:, None]-lags[None, :]).abs()
             temporal = acf[:, lag_matrix]
@@ -83,17 +76,12 @@ class Encoder(BaseEncoder):
             temporal *= lag_matrix[None] < max_lag[:, None, None]
             row_sum = temporal.sum(-1, keepdim=True)
             p_time = temporal/row_sum.clamp_min(torch.finfo(x.dtype).tiny)
-            # tphate.py:set_diff_op uses PD.T @ PT. It does not row-normalize
-            # the product. If the *whole* time view is zero, it falls back to
-            # PD. Isolated rows stay zero; they are not replaced by identity.
             combined = torch.bmm(p_data.transpose(1, 2), p_time)
             has_time_view = p_time.sum((-1, -2)) > 0
             transition = torch.where(has_time_view[:, None, None], combined, p_data)
             diffused = transition
             for _ in range(self.diffusion_steps-1):
                 diffused = torch.bmm(diffused, transition)
-            # gamma=1 in official _calculate_potential: additive 1e-7,
-            # followed by transpose, so rows index points for distance/MDS.
             potential = torch.log(diffused+1e-7).transpose(1, 2)
             potential *= active_pairs
             difference = potential-potential[:, -1:, :]

@@ -111,8 +111,6 @@ def wash_window_mask(prediction, washes, window):
     mask = np.zeros(len(prediction), dtype=bool)
     if window["kind"] == LEGACY_KIND:
         intervals = legacy_intervals(washes, window)
-        # Match legacy asof semantics: select the latest recorded event first,
-        # then check its Post-reference end, within the same installation.
         for (engine, install), positions in prediction.groupby(
                 ["physical_engine_id", "installation_id"], sort=False).indices.items():
             positions = np.asarray(positions)

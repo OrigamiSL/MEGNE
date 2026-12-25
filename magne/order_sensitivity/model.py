@@ -92,10 +92,6 @@ initialization obtained by taking min/max of a one-element rate grid.
                     for i in range(self.order)]
             gated = retain[..., None, None]*torch.stack(rows, -2)
         else:
-            # Evaluate exp(-a*u)*(rho*u)^k/k! in the log domain for long gaps.
-            # Multiplying a separately underflowed gate by a large power can
-            # otherwise create NaNs at high order, even though the result is
-            # finite. elapsed=0 is handled without log(0) or masked NaN grads.
             log_gain = torch.log(gain.clamp_min(torch.finfo(gain.dtype).tiny))
             terms = [retain]
             for degree in range(1, self.order):

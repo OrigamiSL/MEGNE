@@ -50,7 +50,6 @@ class QuantileStatistics(nn.Module):
             quantiles = ordered.gather(-1, index)
             quantiles = torch.where(present[:, None, :, None], quantiles, torch.zeros_like(quantiles))
             q = (quantiles-mean[..., None])*self.sqrt_widths.to(dtype)
-            # [B,P,V*32] are exact common Hilbert coordinates for all lengths 1..10.
             q_flat = q.permute(0, 2, 1, 3).flatten(2)
             mean, sigma = mean.transpose(1, 2), sigma.transpose(1, 2)
             sensors = mean.shape[-1]
@@ -119,7 +118,6 @@ class GDNNGeometry(nn.Module):
             matching = rq@r.transpose(-1, -2)
             normalized = (q[:, None, None]+s[:, None, None]*matching)/(nq[..., None]*norm[..., None, :])
             shape = 2*(s[:, None, None]-normalized)
-            # Only remove roundoff below the exact nonnegative shape term.
             distance = moment[:, None, None]+shape.clamp_min(0.)
             score = -self.beta*distance
             if diagnostics:

@@ -183,8 +183,6 @@ def install(model, initialization, variant, install_seed):
         initial_reference='physical first singleton; no future records or new margin anchors',
         auxiliary_class_path=AUXILIARY, metadata_wash_and_p4_memory_retained=True,
         independent_wash_variance=False, parameters=sum(p.numel() for p in model.parameters()))
-    # The twenty statistical coordinates can have very different variances.
-    # Use full float32 products in Gaussian algebra, rather than TF32 rounding.
     torch.set_float32_matmul_precision('highest')
     model.statistical_geometry_audit['Gaussian_matmul_precision'] = 'highest'
     audit_model(model, variant)
@@ -216,7 +214,7 @@ class ModelSpec:
     scan_kind: str = 'relative_statistical_wash'
     gaussian_state_dimension: int = 21
     observation_dimension: int = 20
-    use_sensor_differences: bool = True  # Statistical differences; explicit custom auxiliary.
+    use_sensor_differences: bool = True
     auxiliary_class_path: str = AUXILIARY
 
     def describe(self):

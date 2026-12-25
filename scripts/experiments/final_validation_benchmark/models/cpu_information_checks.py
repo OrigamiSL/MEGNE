@@ -18,14 +18,12 @@ def model_args():
 
 
 def raw_batch(pattern=(0., -5., 0., 0., 5.)):
-    # Integer-valued pairs (5,0) and (3,4) have exactly equal squared norm.
-    # Their five-point blocks have mean 0, variance 10 and different quantiles.
     b,t,v,w=1,3,10,20
     block=torch.tensor(pattern).repeat(w//5)
     levels=torch.arange(v).float()[None,None,:,None]*.25
     scales=(1+torch.arange(v).float()/10)[None,None,:,None]
     sequence=(block[None,None,None]*scales+levels).expand(b,t,v,w).clone()
-    x=levels[...,0].expand(b,t,v).clone()  # Next point is the block's first value.
+    x=levels[...,0].expand(b,t,v).clone()
     return dict(sequence=sequence, sequence_age=torch.arange(w).float()[None,None].expand(b,t,w)/100,
         valid=torch.ones(b,t,w,dtype=torch.bool), x=x, previous_x=x[:,0].clone(),
         sensor_valid=torch.ones(b,t,v), active=torch.ones(b,t,dtype=torch.bool),
@@ -37,8 +35,6 @@ def raw_batch(pattern=(0., -5., 0., 0., 5.)):
 
 
 def activate_heads(model):
-    # Fresh heads are zero by design. Turn them on for this artificial check,
-    # ensuring an invariance cannot pass merely because an input head is zero.
     with torch.no_grad():
         for name in ('offset','sensitivity_delta','noise_scale','drift','process'):
             layer=getattr(model.base,name)

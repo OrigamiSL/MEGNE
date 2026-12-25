@@ -27,7 +27,7 @@ KEY = ['physical_engine_id', 'installation_id', 'observation_datetime', 'observa
 @dataclass
 class PreparedMember:
     parts: tuple
-    kind: int  # 0 Gaussian+memory; 1 scalar Gaussian without wash; 2 process only
+    kind: int
     native_state_arity: int
     measurement: Any
 
@@ -186,7 +186,6 @@ def synchronized_scan(y:torch.Tensor, observation:torch.Tensor, noise:torch.Tens
         predictions.append(prediction);variances.append(covariance[...,0,0]);gains.append(gain)
         member_physical.append(physical);physical_means.append(shared)
         if feedback and initial.size(0)>1:
-            # Absolute scan_initial=0; relative scan_initial=(m0-center)/scale.
             replacement=((shared[None]-centers[:,None])/scales[:,None]-initial[:,:,i].double()).to(mean.dtype)
             margin=torch.where(use,replacement,mean[...,0])
             mean=torch.cat([margin[...,None],mean[...,1:]],-1)

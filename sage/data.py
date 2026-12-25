@@ -248,8 +248,6 @@ def _engine_balance_features(frame, engines):
     scale = np.where(scale > 1e-9, scale, np.maximum(standard_deviation, 1.0))
     standardized = (values - median[None, :]) / scale[None, :]
     standardized -= standardized.mean(axis=0, keepdims=True)
-    # Treat the sensor-median block and three threshold-prevalence columns as
-    # attribute groups rather than letting their column counts dominate.
     columns = list(table.columns)
     sensor_columns = np.asarray([
         column.startswith("sensor_median__") for column in columns

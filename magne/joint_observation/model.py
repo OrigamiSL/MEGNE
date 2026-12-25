@@ -132,11 +132,9 @@ class ObservationModel(nn.Module):
 
     def observation_loss(self, batch, amp=False):
         y, h, noise, base_cov, _, _ = self.observation_parameters(batch, amp)
-        # Current EGT is used ONLY here as a supervised training label.
         delta = batch["target"]-batch["initial"]
         residual = y-h[..., 0]*delta[..., None]
         mask = batch["sensor_valid"]
-        # Marginal difference covariance includes both current and first error.
         reference = base_cov[None, None]*mask[..., :, None]*mask[..., None, :]
         chol = torch.linalg.cholesky(noise+reference)
         whitened = torch.linalg.solve_triangular(chol, residual[..., None], upper=False).squeeze(-1)

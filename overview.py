@@ -56,7 +56,6 @@ def graphics(data, obs, washes, case):
     engine = case[ID].unique().item()
     d = obs.loc[obs[ID].eq(engine)].sort_values(TIME).reset_index(drop=True)
     w = washes.loc[washes[ID].eq(engine)].sort_values('wash_datetime')
-    # The first supplied margin is shown in Fig. 1 but is never scored in Fig. 5.
     assert engine == 'E006' and len(d)==724 and len(w)==10
     assert d.is_initial_reference.iloc[0] == 1
     np.testing.assert_array_equal(d[TIME].values[1:],case[TIME].values)
@@ -89,7 +88,6 @@ def graphics(data, obs, washes, case):
         edges = np.linspace(0,width,len(samples)+1)
         parts[n] = heat(samples,edges[:-1],edges[1:],width,height)
 
-    # Highlighted windows use zero-based, half-open row indices in the E006 history.
     windows = [(55,310),(320,480),(485,604),(604,724)]
     bounds = [(a[lo],b[hi-1]) for lo,hi in windows]
     for n,idx,col,width,colour in [(6,0,'ZT49',120.189,'#006788'),(8,1,'ZPCN12',132.283,'#00877e')]:
@@ -97,7 +95,6 @@ def graphics(data, obs, washes, case):
         vals = d[col].values[sl]
         u = 2+(width-4)*(t[sl]-t[sl][0])/np.ptp(t[sl])
         v = 26-22*(vals-vals.min())/np.ptp(vals)
-        # Keep the selected windows, but never join or smooth across a gap.
         cuts = gaps[(gaps>sl.start)&(gaps<sl.stop)]-sl.start
         content = ''.join(f'<rect x="{u[j-1]}" y="1" width="{u[j]-u[j-1]}" '
                           'height="26.8" fill="#e2e8ed"/>' for j in cuts)

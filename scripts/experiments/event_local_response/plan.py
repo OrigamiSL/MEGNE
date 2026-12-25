@@ -72,8 +72,6 @@ def build_event_plan(frame: pd.DataFrame, washes: pd.DataFrame, train_engines,
         days = ((times-times[0])/np.timedelta64(1, "D")).astype(np.float64)
         known = rows.is_initial_reference.to_numpy(dtype=bool)
         installs = rows.installation_id.astype(str).to_numpy()
-        # Match the production history target calculation, including float32
-        # casting before subtraction/division by the saved TRAIN constants.
         labels = (rows.target_egthdm_c.to_numpy(dtype=np.float32)-center)/scale
         events = washes.loc[washes.physical_engine_id.astype(str) == engine].sort_values(
             "wash_datetime").reset_index(drop=True)
@@ -94,8 +92,6 @@ def build_event_plan(frame: pd.DataFrame, washes: pd.DataFrame, train_engines,
             if next_tau is not None and times[first_post] >= next_tau:
                 reasons["next_wash_before_first_observation"] += 1
                 continue
-            # Count all logged events in the actual observation gap, including
-            # older writes without an intervening measurement.
             n_gap = int(np.searchsorted(event_times, times[first_post], side="right")
                         - np.searchsorted(event_times, times[pre], side="right"))
             if n_gap != 1:

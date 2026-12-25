@@ -33,10 +33,6 @@ def masked_moments(values, mask):
     count = mask.sum(-1)
     denominator = count.clamp_min(1).to(values.dtype)
     clean = torch.where(mask, values, torch.zeros_like(values))
-    # Subtract an observed anchor before summation.  Directly summing equal
-    # float32 values can round their mean away from that very same value and
-    # create a spurious nonzero variance.  Constant patches now produce exact
-    # zero offsets/variance without introducing a numerical threshold.
     first = mask.to(torch.long).argmax(-1, keepdim=True)
     first = first.expand(*clean.shape[:-1], 1)
     anchor = clean.gather(-1, first).squeeze(-1)
@@ -45,7 +41,6 @@ def masked_moments(values, mask):
     mean = anchor + offset_mean
     centered = torch.where(mask, offsets - offset_mean[..., None], torch.zeros_like(values))
     variance = centered.square().sum(-1) / denominator
-    # A constant/empty patch has an exact zero scale and a finite derivative.
     positive = variance > 0
     safe = torch.where(positive, variance, torch.ones_like(variance))
     sigma = safe.sqrt() * positive.to(values.dtype)

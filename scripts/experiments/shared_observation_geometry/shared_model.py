@@ -170,7 +170,6 @@ def install_history(model, variant, install_seed, *, legacy=False):
     before_parameters = sum(p.numel() for p in model.parameters())
     old_encoder_parameters = sum(p.numel() for p in model.base.encoder.parameters())
     device = next(source.parameters()).device
-    # Construct on CPU so installing this encoder never consumes CUDA RNG.
     with torch.random.fork_rng(devices=[]):
         torch.random.default_generator.manual_seed(int(install_seed)+(variant == 'wasserstein2'))
         replacement = StatisticalHistoryEncoder(copy.deepcopy(source).cpu(), variant).to(device)

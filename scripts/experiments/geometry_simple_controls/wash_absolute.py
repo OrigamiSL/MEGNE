@@ -26,8 +26,6 @@ def forward(self, batch, state=None, amp=False):
         state = mean, covariance, base.initial_memory(batch)
     if state[0].shape[-1] != 1 or state[2].shape[-1] != 4:
         raise ValueError('Expected absolute scalar health and four retained wash coordinates')
-    # The existing general Gaussian+memory scan supports one health coordinate.
-    # Its output convention is initial+mean: absolute mean requires zero here.
     output = scan(y, h, noise, drift, process, jump, injection, jump_var, batch['dt'],
         self.memory.transition(batch['dt']), torch.zeros_like(batch['initial']),
         batch['known'], batch['active'], *state)

@@ -39,8 +39,6 @@ def check_order(order):
 
 def parameter_count(order):
     p=check_order(order)
-    # Each delayed mode contributes 24 weights+1 bias, and r0 contributes2+1.
-    # A one-mode cascade has no identifiable coupling parameter.
     return final_J.PARAMETERS+28*(p-REFERENCE_ORDER)-int(p==1)
 
 

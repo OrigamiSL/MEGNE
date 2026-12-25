@@ -116,8 +116,6 @@ class PostWashReferenceMargin(nn.Module):
                 or self.anchored_reference_rate_head
                 or self.anchored_residual_difference_head
             ):
-                # The gate starts at 0.5, so doubling the global scale makes
-                # the initial effective correction identical to simple slope.
                 initial_decay *= 2.0
             self.relative_decay_root = nn.Parameter(
                 torch.tensor(initial_decay ** 0.5)
@@ -171,9 +169,6 @@ class PostWashReferenceMargin(nn.Module):
                 raise ValueError(
                     "contextual relative slope requires wash context"
                 )
-            # Condition the decline rate on health and maintenance context.
-            # Relative interval time is excluded because it already multiplies
-            # this rate in the output equation.
             slope_input_dim = feature_dim + 4
             slope_hidden_dim = max(feature_dim // 2, 8)
             self.contextual_slope_norm = nn.LayerNorm(slope_input_dim)
@@ -327,11 +322,6 @@ class PostWashReferenceMargin(nn.Module):
                 return prediction, effective_decay
             return prediction
         if self.anchored_reference_rate_head:
-            # The fourth context coordinate uses the same training-only clock
-            # scale as the model input and starts exactly at the timestamp of
-            # the observed post-wash margin reference.  Both the degradation
-            # prior and sensor correction are rates, so their accumulated
-            # contribution is exactly zero at that reference timestamp.
             time_from_reference = current_context[:, 3].clamp_min(0.0)
             wash_count = current_context[:, 1].clamp_min(0.0)
             patch_quality = self._effective_patch_quality(valid)

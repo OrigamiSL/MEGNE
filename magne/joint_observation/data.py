@@ -49,7 +49,6 @@ def batch_chunk(series, engines, offset, chunk, window):
         for key in ["event_age", "event_mask"]:
             out[key][k, :size, :j] = s.values[key][index]
         out["event_context"][k, :size, :j] = s.values["event_context"][index]
-        # Endpoint i is excluded. Current measurements appear only in x.
         indices = index[:, None] - window + position[None]
         valid = (indices >= s.values["start"][index, None]) & (indices < index[:, None])
         safe = indices.clamp_min(0)

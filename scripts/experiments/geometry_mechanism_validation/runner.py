@@ -50,8 +50,6 @@ def standardize(z):
     return centered/np.where(scale>0,scale,1.)
 
 def combine_independent_tokens(tokens):
-    # Two [sensor,1,hidden] encodings -> a two-patch comparison; there is no
-    # causal-history mismatch between the left and right representations.
     assert tokens.shape[0]==2 and tokens.shape[2]==1
     return tokens.permute(2,1,0,3).contiguous()
 

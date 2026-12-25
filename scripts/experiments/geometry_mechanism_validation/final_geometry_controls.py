@@ -89,8 +89,6 @@ def main():
         del model
     data = pd.DataFrame(records)
     numeric = ['D1', 'D2', 'D3', 'distance', 'w2_squared_mean_sensor', 'volterra2_feature_lift_std_ordered']
-    # Each physical engine is equally weighted after averaging its repeated windows,
-    # seed models and changed channels. Preserve all pair-level results for replay.
     engine_model = data.groupby(['seed', 'fold', 'physical_engine_id', 'transformed_sensor', 'family', 'strength', 'scope'], sort=False)[numeric].mean().reset_index()
     engine_channel = engine_model.groupby(['physical_engine_id', 'transformed_sensor', 'family', 'strength', 'scope'], sort=False)[numeric].mean().reset_index()
     within = engine_channel.groupby(['physical_engine_id', 'family', 'strength', 'scope'], sort=False)[numeric].mean().reset_index()

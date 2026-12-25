@@ -26,8 +26,6 @@ def temperature_from_log(log_tau):
         overflow = ~torch.isfinite(probe).all(-1)
     if not bool(overflow.any()):
         return log_tau.exp(), None
-    # Never evaluate an overflowing native exp inside the autograd graph.
-    # A placeholder is used only in rows routed to the separate FP64 core.
     tau = torch.ones_like(probe)
     ordinary = ~overflow
     if bool(ordinary.any()):
@@ -63,7 +61,6 @@ def _log_domain_attention(q, k, v, key_valid, log_tau, delta, dropout, training)
         penalty[representable] = log_penalty[representable].exp()
         logits = delta.double()[:, None, None, :]/math.sqrt(q.shape[-1])-penalty
         logits = logits.masked_fill(~keep, -float("inf"))
-        # At least one valid key has gap=0, penalty=0 and a finite delta.
         probabilities = torch.softmax(logits, dim=-1)
         if not bool(torch.isfinite(probabilities).all()):
             raise FloatingPointError("Nonfinite NST log-domain softmax probabilities")
@@ -159,9 +156,6 @@ def de_stationary_attention(q, k, v, key_valid, tau, delta, dropout=0., training
         scores = scores*tau.to(dtype)[:, None, :, None]+delta.to(dtype)[:, None, None, :]
         scores = scores/math.sqrt(query.shape[-1])
         scores = scores.masked_fill(~safe_valid[:, None, None, :], float("-inf"))
-        # A native exp can be finite while tau*QK exceeds the native logit
-        # range. Only *valid-key* failures require the wide branch: masked
-        # infinities are already discarded by the original masked_fill.
         bad_logits = ((~torch.isfinite(scores)) & safe_valid[:, None, None, :]).flatten(1).any(-1)
         if bool(bad_logits.any()):
             original_log_tau = log_tau if log_tau is not None else tau.double().log()

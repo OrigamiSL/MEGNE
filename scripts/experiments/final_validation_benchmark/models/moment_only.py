@@ -276,7 +276,6 @@ def prepare_batch(raw, current=None, previous=None):
     out=dict(raw); sequence=out.pop('sequence'); valid=out['valid'].bool()
     values=sequence.unfold(-1, PATCH_SIZE, STRIDE)
     patch_valid=valid.unfold(-1, PATCH_SIZE, STRIDE)
-    # Explicit broadcast [B,T,1,P,K], then moments -> [B,T,V,P,2].
     weights=patch_valid[:, :, None].to(values.dtype)
     count=weights.sum(-1).clamp_min(1.)
     mu=(values*weights).sum(-1)/count

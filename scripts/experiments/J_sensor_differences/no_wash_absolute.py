@@ -59,8 +59,6 @@ def build_series(frame, washes, scaler, device):
         for i in range(len(rows)):
             if i and install[i]!=install[i-1]:current=i
             start[i]=current
-        # Exactly one known physical-engine first margin, retained as a context
-        # and initial state. No later target is used to construct an input.
         initial=(float(rows.initial_egthdm_c.iloc[0])-scaler.target_center)/scaler.target_scale
         values=dict(x=x,sensor_valid=sensor_valid,
             day=days.astype(np.float32),age=rows.days_since_install.to_numpy(np.float32)/scaler.age_scale,

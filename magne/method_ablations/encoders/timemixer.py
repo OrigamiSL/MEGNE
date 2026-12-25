@@ -83,9 +83,6 @@ class Encoder(BaseEncoder):
         embeddings, residuals, stats = [], [], []
         for value, m, normalizer in zip(values, masks, self.normalizers):
             z, st = normalizer.normalize(value, m)
-            # Official channel_independence=0 pre_enc: seasonal raw data enter
-            # the embedding; raw trend is retained for the FMM residual below.
-            # PDM subsequently splits latent embeddings, not this raw trend.
             trend = moving_average(z, m, kernel=5)
             embeddings.append(self.embedding(z-trend)*m[..., None])
             residuals.append(trend)

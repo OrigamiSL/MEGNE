@@ -52,9 +52,6 @@ def fit_observation(frame, engines, scaler, encoder, device, amp=False):
         if len(rows) < 2:
             continue
         _, qc_valid = robust_sensors(rows, scaler)
-        # Latent coordinates mix physical sensors. A partly repaired row still
-        # contains new measurements; only an entirely QC-invalid current row
-        # receives zero fitting weight, matching the runtime row-level gate.
         current_valid = qc_valid[1:].any(-1)
         features = _features(rows, scaler, encoder, device, amp)
         delta = (rows[TARGET].to_numpy(np.float64)[1:]-float(rows[TARGET].iloc[0]))/scaler.target_scale
@@ -94,9 +91,6 @@ def fit_observation(frame, engines, scaler, encoder, device, amp=False):
     measured = df@projection.T
     sensitivity = (weight*dy)@measured/energy if energy > 0 else np.zeros(10)
     residual = measured-dy[:, None]*sensitivity
-    # Gaussian coordinates may have unrelated native encoder units. An
-    # invertible TRAIN-residual RMS unit change prevents casting a highly
-    # correlated covariance to float32 from destroying positive definiteness.
     units = np.sqrt(weight@np.square(residual))
     units = np.where(units > 0, units, 1.)
     projection = projection/units[:, None]

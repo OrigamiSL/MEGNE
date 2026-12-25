@@ -10,7 +10,7 @@ from torch.nn import functional as F
 
 
 ROOT = Path(__file__).resolve().parent
-EPS = 1e-5  # First temporal block's LayerNorm
+EPS = 1e-5
 HEADS, WIDTH, LENGTH = 4, 32, 10
 HEAD_DIM = WIDTH // HEADS
 
@@ -36,9 +36,6 @@ def head_gaps(checkpoint, verify):
     if embed.shape != (WIDTH, LENGTH) or content.shape != (WIDTH, WIDTH):
         raise ValueError('Expected the released 32-dimensional GDNN with length-10 segments')
 
-    # At x=0, z is the centred bias and each u is one centred embedding column.
-    # Each derivative has the same positive denominator d_c^(1/4) * s^3.
-    # Fractions retain the exact binary values of the stored weights and epsilon.
     z = centred(list(map(Fraction, bias.tolist())))
     cols = [centred(list(map(Fraction, col))) for col in embed.T.tolist()]
     s2 = dot(z, z) / WIDTH + Fraction(EPS)

@@ -34,8 +34,6 @@ class GDNN(AbsoluteRUL):
 def install_gdnn(model, beta=.5):
     source = model.encoder.backbone
     device = next(source.parameters()).device
-    # New module constructors must not change draws for nonattention modules or
-    # subsequent minibatch schedules. Every retained parameter is copied exactly.
     with torch.random.fork_rng(devices=[]):
         model.encoder.backbone = GDNN(source, beta).to(device)
     return model

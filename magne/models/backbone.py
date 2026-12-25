@@ -165,7 +165,6 @@ class KernelCausalTimeAttention(nn.Module):
         logits = logits + history_bias
 
         allowed = causal[None, :, :] & patch_valid[:, None, :]
-        # Give padded query rows one harmless key, then explicitly zero their output.
         diagonal = torch.eye(patches, dtype=torch.bool, device=tokens.device)[None]
         allowed = allowed | ((~patch_valid)[:, :, None] & diagonal)
         allowed = allowed.repeat_interleave(variables, dim=0)
@@ -240,7 +239,6 @@ class KernelCurrentPooling(nn.Module):
         patch_valid,
         patch_distribution=None,
     ):
-        # tokens [B,V,P,D]. The selected current query is different per sample.
         batch, variables, patches, dim = tokens.shape
         positions = torch.arange(patches, device=tokens.device)[None]
         current_index = positions.masked_fill(~patch_valid, -1).max(dim=1).values
@@ -574,10 +572,6 @@ class SensorHistoryRUL(nn.Module):
         else:
             self.register_parameter("quality_wash_gain_raw", None)
 
-        # Construct the residual difference branch after the complete AbsoluteRUL
-        # path so that, under the same seed, all baseline parameters retain the
-        # exact same initialization. The zero gate makes the initial function
-        # identical to AbsoluteRUL while still receiving a learning signal.
         if difference_embedding and difference_fusion == "residual":
             self.difference_patch_embedding = nn.Conv2d(
                 1,

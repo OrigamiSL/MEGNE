@@ -10,7 +10,7 @@ from magne.ablations.structural.features import (
 
 VARIANTS=('euclidean','manhattan','cosine','wasserstein2','volterra2','only_d1','only_d2','only_d3')
 CONTENT=('euclidean','manhattan','cosine','volterra2','only_d3')
-EPSILON=1e-5 # The accepted GDNN patch-scale regularizer.
+EPSILON=1e-5
 
 
 @dataclass
@@ -217,8 +217,6 @@ def install(model,variant,seed):
     module=importlib.import_module('.'+variant,__package__)
     cuda_devices=list(range(torch.cuda.device_count()))if torch.cuda.is_initialized()else []
     with torch.random.fork_rng(devices=cuda_devices):
-        # Seed only generators that already exist; CPU preflight never queues
-        # a CUDA lazy-seed callback or initializes a CUDA context.
         torch.random.default_generator.manual_seed(int(seed))
         for device_index in cuda_devices:torch.cuda.default_generators[device_index].manual_seed(int(seed))
         backbone=CoreBackbone(model.base.encoder.backbone,variant,module.Kernel)
