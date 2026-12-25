@@ -36,7 +36,7 @@ def geometry(out,ctl,t):
                xlabel='Sample position',ylim=(-3.5,5.6))
     ax = f.add_subplot(grid[1,:])
     x = np.arange(3)
-    for j,label in enumerate(['Local standardization','Marginal Wasserstein','Common geometry']):
+    for j,label in enumerate(['Local standardization','Marginal $W_2$','Common geometry']):
         vals = dist.iloc[:,[1,2,-1][j]]
         bars = ax.bar(x+.24*(j-1),vals,width=.23,color=PALETTE[j],label=label)
         ax.bar_label(bars,labels=[f'{z:.3f}' for z in vals],padding=2,fontsize=8)
@@ -44,7 +44,7 @@ def geometry(out,ctl,t):
     ax.set_title('b   Illustrative comparisons',loc='left')
     ax.legend(ncol=3,loc='upper left')
     x = np.arange(4)
-    for j,method in enumerate(['GDNN','Marginal Wasserstein','Standardized Volterra']):
+    for j,method in enumerate(['GDNN','Marginal $W_2$','Volterra']):
         ax = f.add_subplot(grid[2,:2] if not j else grid[2,j+1])
         if j==0:
             low = np.zeros(4)
@@ -61,7 +61,7 @@ def geometry(out,ctl,t):
         ax.set_xticks(x,['Shift','Scale','Shape','Evolution'],rotation=30)
         ax.set_xlim(-.6,3.6)
         if not j:
-            ax.set_ylabel('Mean distance')
+            ax.set_ylabel('Mean squared distance')
     save(f,out,2)
 
 
@@ -89,7 +89,7 @@ def wash(out,ctl,obs,t,compression):
     h = reports[reports[ID].eq('E022')]
     ax = f.add_subplot(grid[0,2:5])
     t0 = g[TIME].min()
-    ax.plot((g[TIME]-t0)/DAY,g[Y],'.',color='#98a6b4',ms=2.5,label='Observed')
+    ax.plot((g[TIME]-t0)/DAY,g[Y],'.',color='#98a6b4',ms=2.5,label='Reference')
     for c,dt,label,color in [('pre_c','wash_datetime','Pre',BLUE),('post_c','post_datetime','Post',ORANGE)]:
         ax.scatter((h[dt]-t0)/DAY,h[c],s=17,label=label,color=color)
     ax.set(xlabel='Days since first observation',ylabel='EGT margin (°C)',title='Engine E022')
@@ -114,15 +114,16 @@ def wash(out,ctl,obs,t,compression):
             err[f'p{j+1}'] = np.abs(approx-exact).max(axis=1)
     print('Rate band and worst errors:',eta,[x.max() for x in err.values()])
     pd.DataFrame(dict(rate=rates,**err)).to_csv(out/'basis_error.csv',index=False)
-    for i,(a,lab) in enumerate([(exact,'b   Remaining response / amplitude'),
-                                (np.array(list(err.values())).T,'Maximum absolute error / amplitude')]):
+    for i,(a,lab) in enumerate([(exact,'b   Normalized response'),
+                                (np.array(list(err.values())).T,'Maximum normalized error')]):
         ax = f.add_subplot(grid[1,3*i:3*i+3])
         m = ax.imshow(a,origin='lower',aspect='auto',extent=[0,6 if not i else 3,rates.min(),rates.max()],
                       cmap='viridis' if not i else 'magma')
         if i:
             ax.set_xticks([.5,1.5,2.5],[1,2,4])
         ax.set_title(lab,loc='left')
-        ax.set(xlabel='Order' if i else 'Scaled elapsed time (au)',ylabel='Relative decay rate (λ/a)')
+        ax.set(xlabel='Memory order $p$' if i else r'Scaled elapsed time ($\lambda_c u$)',
+               ylabel=r'Relative decay rate ($\lambda/\lambda_c$)')
         f.colorbar(m,ax=ax,shrink=.82)
     z = np.load(ctl/'mixture.npz')
     q = z['density_heterogeneity']
@@ -145,14 +146,14 @@ def wash(out,ctl,obs,t,compression):
     a = compression.query('order <= 8')
     ax.semilogy(a.order,a.mean_c,'o-',color=BLUE)
     ax.axhline(.01,color=ORANGE,ls='--',label='0.01 °C budget')
-    ax.set(xlabel='Truncation order',ylabel='Mean absolute difference (°C)',title='Fixed order-16 response')
+    ax.set(xlabel='Retained order',ylabel='Mean absolute difference (°C)',title='Memory-order selection')
     ax.legend()
     for i,col in enumerate(['observation_gap_mae_c','repeated_washes_mae_c']):
         ax = f.add_subplot(grid[3,3*i:3*i+3])
-        ax.set_title(['d   Interrupted postwash observations','Closely spaced washes'][i],loc='left')
+        ax.set_title(['d   Postwash observation gaps','Closely spaced washes'][i],loc='left')
         ax.plot(range(6),t[col],'-o',color=BLUE)
         ax.scatter(3,t[col].iloc[3],s=80,color=ORANGE,zorder=4)
-        ax.set(xticks=range(6),xticklabels=t.order_p,xlabel='Response order',ylabel='MAE (°C)')
+        ax.set(xticks=range(6),xticklabels=t.order_p,xlabel='Memory order $p$',ylabel='MAE (°C)')
     save(f,out,4)
 
 
@@ -162,7 +163,7 @@ def performance(out,d,engines):
     im = ax.hist2d(d[Y],d.MAGNE,bins=100,norm=LogNorm(),cmap='viridis')
     f.colorbar(im[-1],ax=ax,label='Count')
     ax.plot([0,120],[0,120],'--',color=INK,lw=.8)
-    ax.set(xlabel='Observed margin (°C)',ylabel='Estimated margin (°C)')
+    ax.set(xlabel='Reference margin (°C)',ylabel='Estimated margin (°C)')
     ax.set_title(f'a   MAE {(d.MAGNE-d[Y]).abs().mean():.2f} °C',loc='left')
     inset = ax.inset_axes([.62,.12,.34,.24])
     inset.hist(d.MAGNE-d[Y],bins=51,density=True,color=BLUE)
@@ -180,7 +181,7 @@ def performance(out,d,engines):
     for i,m in enumerate(['o','s','^','D'],1):
         en = engines.loc[d.loc[d.fold.eq(i),ID].unique()]
         ax.scatter(en.wasserstein2,en.MAGNE,label=f'Fold {i}',marker=m,color=PALETTE[i-1])
-    ax.set(xlabel='Wasserstein MAE (°C)',ylabel='MAGNE MAE (°C)')
+    ax.set(xlabel='Marginal $W_2$ MAE (°C)',ylabel='MAGNE MAE (°C)')
     ax.set_title('b   Paired engines',loc='left')
     ax.legend(ncol=2)
     ax = axes[1,0]
@@ -190,7 +191,7 @@ def performance(out,d,engines):
         ax.scatter(x,j+np.linspace(-.15,.15,len(x)),color=PALETTE[j],s=15,alpha=.75)
         ax.plot(q[[0,2]],[j,j],lw=5,color=INK)
         ax.scatter(q[1],j,c='white',edgecolor=INK,zorder=4)
-    ax.set(xscale='log',yticks=range(4),yticklabels=['MAGNE','Wasserstein','Volterra','Non-stationary'],xlabel='Engine MAE (°C)')
+    ax.set(xscale='log',yticks=range(4),yticklabels=['MAGNE','Marginal $W_2$','Volterra','Non-stationary Transformer'],xlabel='Engine MAE (°C)')
     ax.invert_yaxis()
     ax.set_title('c   Per-engine errors',loc='left')
     ax = axes[1,1]
@@ -225,9 +226,9 @@ def longitudinal(out,g,obs,w):
             x = (v[TIME]-t0)/DAY
             if j==2 and v.installation_rank.iloc[0]==2:
                 x = x-500
-            ax.scatter(x,v[Y],color='#8e9aa3',s=10,label='Observed')
+            ax.scatter(x,v[Y],color='#8e9aa3',s=10,label='Reference')
             ax.plot(x,v.MAGNE,color=BLUE,lw=1.4,label='MAGNE')
-            ax.plot(x,v.prediction_egthdm_c_reference,color=ORANGE,ls='--',lw=1.3,label='Known reference')
+            ax.plot(x,v.prediction_egthdm_c_reference,color=ORANGE,ls='--',lw=1.3,label='Known-reference model')
             r = v.is_installation_reference.astype(bool)
             ax.scatter(x[r],v.loc[r,'prediction_egthdm_c_reference'],facecolor='white',edgecolor=ORANGE,marker='D',zorder=5)
         ax.set(xlabel='Elapsed days',ylabel='EGT margin (°C)')

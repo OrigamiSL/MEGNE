@@ -117,7 +117,8 @@ def performance(d, folder, out):
     engines = errors.groupby(d[ID]).mean()
     engines.to_csv(out/'engines.csv')
     diff = engines.MAGNE-engines.wasserstein2
-    print('MAGNE better / within 0.1 C / worse against W2:',(diff<-.1).sum(),(diff.abs()<=.1).sum(),(diff>.1).sum())
+    print('Fig. 3b | MAGNE MAE strictly below marginal W2 MAE:',(diff<0).sum(),'of',len(diff),'engines')
+    print('Additional comparison with 0.1 C tolerance | lower / comparable / higher:',(diff<-.1).sum(),(diff.abs()<=.1).sum(),(diff>.1).sum())
     print('Engine medians:',engines.iloc[:,:4].median().to_dict(), 'Non-stationary:',engines.nonstationary.median())
     models = pd.DataFrame(models,columns='variant model single_seed_mean_mae_c single_seed_sd_mae_c overall_mae_c engine_balanced_mean_mae_c'.split())
     members = pd.DataFrame(members,columns='variant model seed overall_mae_c engine_balanced_mean_mae_c'.split())

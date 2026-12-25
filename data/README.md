@@ -12,7 +12,7 @@ CSV files have a header row and comma-separated fields. Read gzip-compressed tab
 
 ## Observations and events
 
-[observations.csv](observations.csv) contains 33,459 take-off records for 46 physical engines, 48 installations and 16 aircraft. Engine, aircraft and installation keys are pseudonyms. All calendar fields share a shifted time origin, preserving elapsed times, event order and gaps. Calendar labels in reproductions therefore differ from the manuscript. E022 is the Fig. 4a example. Figs. 1 and 5 use the same two installations of E006. No lookup table back to operational identifiers is included.
+[observations.csv](observations.csv) contains 33,459 take-off records for 46 physical engines, 48 installations and 16 aircraft. Engine, aircraft and installation keys are pseudonyms. All calendar fields share a shifted time origin, preserving elapsed times, event order and gaps. The manuscript and the reproduction scripts use the same pseudonyms and shifted dates. E022 is the Fig. 4a example. Figs. 1 and 5 use the same two installations of E006. No lookup table back to operational identifiers is included.
 
 | Fields | Meaning |
 | --- | --- |
@@ -53,7 +53,7 @@ print(error.mean(), error.groupby(scored.physical_engine_id).mean().mean())
 * [controls/](controls/) includes the illustrative Fig. 2 series and distances, segment coordinates, measured pair responses, selected wash events, daily availability mask and heatmap values, recorded pre/post pairs, propagation coefficients, dimensionless probe grid and controlled mixture inputs. The thermal response mixtures are synthetic. The wash assessments are empirical.
 * [compression/](compression/) contains the fixed order-16 response parameters and initial and event coefficients in °C for each fold. This is a separate reference from the order sensitivity ensemble.
 * [case/](case/) contains the two processed input tables and the published Fig. 5 comparator curve. The reference and score flags, report dates and wash-local indices apply only to this comparator. The `restart` mask selects the pre-first-wash segment of installation II. The `wash` and `reinstallation` masks select the two local views.
-* [expected/](expected/) contains the unrounded Extended Data values and single-member metrics used as numerical checks. The default workflow obtains the estimates from the prediction arrays.
+* [expected/](expected/) contains the unrounded Extended Data values and single-seed metrics used as numerical checks. The default workflow obtains the estimates from the prediction arrays.
 
 The [reproduction guide](https://github.com/OrigamiSL/MEGNE#paper-results) links every experimental figure and Extended Data table to its inputs and commands.
 
